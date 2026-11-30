@@ -1,0 +1,420 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  Sparkles,
+  Droplets,
+  ShieldCheck,
+  Truck,
+  ArrowRight,
+  Star,
+  Crown,
+  Gem,
+} from 'lucide-react';
+import { apiFetch } from '../utils/api';
+import ProductCard from '../components/ProductCard';
+import SmartImage from '../components/SmartImage';
+import Reveal from '../components/Reveal';
+
+const CATEGORY_CARDS = [
+  {
+    name: 'Necklaces',
+    tagline: 'Clover & Layered',
+    image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Bracelets',
+    tagline: 'Kada & Tulip',
+    image: 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Earrings',
+    tagline: 'Hoops, Studs & Cuffs',
+    image: 'https://images.unsplash.com/photo-1630019852942-f89202989a59?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Rings',
+    tagline: 'Solitaire & Stack',
+    image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Anklets',
+    tagline: 'Waterproof Chains',
+    image: 'https://images.unsplash.com/photo-1601121141797-c2d4222ef7ed?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Waist Chains',
+    tagline: 'Minimal Kamarbandh',
+    image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Watches',
+    tagline: 'Pearl Link Dials',
+    image: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Festive Rakhi',
+    tagline: 'Lumba & Kundan Sets',
+    image: 'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&w=600&q=80',
+  },
+];
+
+const TRUST_ITEMS = [
+  { icon: Droplets, title: '100% Waterproof', desc: 'Shower, sweat & perfume resistant' },
+  { icon: Sparkles, title: '18K PVD Gold', desc: 'Long-lasting anti-tarnish finish' },
+  { icon: ShieldCheck, title: 'Skin-Safe 316L Steel', desc: 'Hypoallergenic & nickel-free' },
+  { icon: Truck, title: 'Free Shipping ₹999+', desc: 'Pan-India dispatch in 24-48 hrs' },
+];
+
+const MOOD_TABS = [
+  { id: 'all', label: 'All Bestsellers', filter: (p) => p.bestseller },
+  { id: 'under299', label: 'Under ₹299', filter: (p) => p.retailPrice <= 299 },
+  {
+    id: 'office',
+    label: 'Office Minimal',
+    filter: (p) => ['Necklaces', 'Earrings', 'Watches'].includes(p.category),
+  },
+  {
+    id: 'festive',
+    label: 'Bridal & Festive',
+    filter: (p) => ['Waist Chains', 'Festive Rakhi', 'Bracelets'].includes(p.category),
+  },
+];
+
+export default function HomePage() {
+  const [allProducts, setAllProducts] = useState([]);
+  const [activeMood, setActiveMood] = useState('all');
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    apiFetch('/products?limit=50')
+      .then((res) => setAllProducts(res.products || []))
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, []);
+
+  const currentMood = MOOD_TABS.find((t) => t.id === activeMood) || MOOD_TABS[0];
+  const moodProducts = allProducts.filter(currentMood.filter).slice(0, 8);
+  const budgetPicks = allProducts.filter((p) => p.retailPrice <= 299).slice(0, 4);
+
+  return (
+    <div className="overflow-x-hidden">
+      {/* Hero Section */}
+      <section className="relative overflow-hidden bg-gradient-to-br from-ivory-50 via-ivory-200 to-rose-50 border-b border-gold-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+            <Reveal direction="right" className="lg:col-span-7 space-y-6">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-ivory-50 border border-gold-300/70 text-xs font-semibold text-gold-700 shadow-sm">
+                <Crown className="w-3.5 h-3.5 text-gold-500" />
+                <span>Anti-Tarnish 316L Stainless Steel • 18K PVD Gold</span>
+              </div>
+
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-espresso-900 leading-[1.08]">
+                Everyday Elegance,{' '}
+                <span className="gold-gradient-text italic">Crafted to Never Fade</span>
+              </h1>
+
+              <p className="text-base sm:text-lg text-espresso-700 max-w-xl leading-relaxed">
+                Discover waterproof 18K PVD gold-plated necklaces, kadas, hoops, and solitaire
+                rings — designed for effortless daily luxury across India.
+              </p>
+
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                <Link
+                  to="/shop"
+                  className="px-7 py-3.5 rounded-full bg-espresso-900 hover:bg-gold-600 text-ivory-100 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 shadow-gold hover:-translate-y-0.5 transition-all"
+                >
+                  Shop Collection
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link
+                  to="/shop?maxPrice=299"
+                  className="px-7 py-3.5 rounded-full bg-ivory-50 hover:bg-rose-100 text-espresso-900 border border-gold-400 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-2 hover:-translate-y-0.5 transition-all"
+                >
+                  Everyday Picks Under ₹299
+                </Link>
+              </div>
+            </Reveal>
+
+            {/* Orbital Hero Crest */}
+            <Reveal direction="left" delay={120} className="lg:col-span-5 flex justify-center">
+              <div className="relative w-72 h-72 sm:w-96 sm:h-96 animate-float-slow">
+                <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-gold-300/40 via-rose-200/40 to-gold-100/60 blur-2xl" />
+                {/* Rotating dashed gold ring */}
+                <div className="absolute -inset-4 rounded-full border border-dashed border-gold-400/60 animate-spin-slow" />
+                <div className="relative w-full h-full rounded-full p-2 bg-gradient-to-br from-gold-400 via-gold-200 to-gold-600 shadow-gold">
+                  <img
+                    src="/logo.jpg"
+                    alt="Divik Tales — Everyday Elegance"
+                    className="w-full h-full rounded-full object-cover"
+                  />
+                </div>
+                <div className="hidden sm:flex items-center gap-1.5 absolute top-4 -left-6 bg-ivory-50/95 backdrop-blur-sm border border-gold-300 rounded-full px-3.5 py-1.5 shadow-card text-[11px] font-semibold text-espresso-900">
+                  <Droplets className="w-3.5 h-3.5 text-gold-600" /> Waterproof
+                </div>
+                <div className="hidden sm:flex items-center gap-1.5 absolute bottom-12 -right-6 bg-ivory-50/95 backdrop-blur-sm border border-rose-300 rounded-full px-3.5 py-1.5 shadow-card text-[11px] font-semibold text-espresso-900">
+                  <Gem className="w-3.5 h-3.5 text-rose-500" /> 18K PVD Gold
+                </div>
+                <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-ivory-50/95 backdrop-blur-sm border border-gold-300 rounded-full px-5 py-2 shadow-card whitespace-nowrap">
+                  <span className="text-xs font-semibold text-espresso-900">
+                    Everyday Luxury Starting at <strong className="text-gold-700">₹229</strong>
+                  </span>
+                </div>
+              </div>
+            </Reveal>
+          </div>
+        </div>
+
+        {/* Scrolling Luxury Marquee */}
+        <div className="bg-espresso-900 text-gold-300 py-2.5 border-t border-gold-600/40 overflow-hidden">
+          <div className="animate-marquee text-xs font-semibold tracking-[0.22em] uppercase">
+            {[...Array(2)].map((_, idx) => (
+              <div key={idx} className="flex items-center gap-8 px-4">
+                <span>✦ 18K PVD Gold Plated</span>
+                <span>✦ 316L Surgical Stainless Steel</span>
+                <span>✦ 100% Waterproof &amp; Sweatproof</span>
+                <span>✦ Hypoallergenic &amp; Skin-Safe</span>
+                <span>✦ Free Pan-India Shipping ₹999+</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Trust Strip */}
+      <section className="bg-ivory-50 border-b border-gold-200/70">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
+            {TRUST_ITEMS.map(({ icon: Icon, title, desc }, i) => (
+              <Reveal key={title} delay={i * 70}>
+                <div className="flex items-center gap-3.5 group">
+                  <div className="w-11 h-11 rounded-2xl bg-ivory-200 border border-gold-200 flex items-center justify-center shrink-0 text-gold-600 group-hover:bg-gold-500 group-hover:text-white transition-colors duration-300">
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <h3 className="font-serif text-base font-bold text-espresso-900">{title}</h3>
+                    <p className="text-xs text-espresso-600">{desc}</p>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Shop By Category (Arched Luxury Frames) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <Reveal>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="text-xs uppercase tracking-[0.22em] text-gold-700 font-semibold">
+                Curated Categories
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-espresso-900 mt-1">
+                Shop by Jewelry Style
+              </h2>
+            </div>
+            <Link
+              to="/shop"
+              className="text-xs font-bold uppercase tracking-wider text-gold-700 hover:text-espresso-900 inline-flex items-center gap-1"
+            >
+              View All Categories <ArrowRight className="w-3.5 h-3.5" />
+            </Link>
+          </div>
+        </Reveal>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+          {CATEGORY_CARDS.map((cat, idx) => (
+            <Reveal key={cat.name} delay={idx * 50}>
+              <Link
+                to={`/shop?category=${encodeURIComponent(cat.name)}`}
+                className="group block bg-ivory-50 border border-gold-200/80 rounded-t-[80px] rounded-b-2xl p-3 text-center hover:shadow-gold hover:border-gold-400 hover:-translate-y-1.5 transition-all duration-500"
+              >
+                <div className="aspect-square rounded-t-[70px] rounded-b-xl overflow-hidden bg-ivory-200 mb-3">
+                  <SmartImage
+                    src={cat.image}
+                    alt={cat.name}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                  />
+                </div>
+                <h3 className="font-serif text-lg font-bold text-espresso-900 group-hover:text-gold-700">
+                  {cat.name}
+                </h3>
+                <p className="text-[11px] text-espresso-600">{cat.tagline}</p>
+              </Link>
+            </Reveal>
+          ))}
+        </div>
+      </section>
+
+      {/* Interactive Occasion Mood Tabs + Product Showcase */}
+      <section className="bg-ivory-200/60 border-y border-gold-200/70 py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Reveal>
+            <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-10">
+              <div>
+                <p className="text-xs uppercase tracking-[0.22em] text-rose-500 font-semibold">
+                  Curated For Every Mood
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-bold text-espresso-900 mt-1">
+                  Discover Your Signature Shine
+                </h2>
+              </div>
+
+              <div className="flex flex-wrap gap-2">
+                {MOOD_TABS.map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveMood(tab.id)}
+                    className={`px-4 py-2 rounded-full text-xs font-semibold transition-all border ${
+                      activeMood === tab.id
+                        ? 'bg-espresso-900 text-ivory-100 border-espresso-900 shadow-sm'
+                        : 'bg-ivory-50 text-espresso-800 border-gold-200 hover:border-gold-400'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Reveal>
+
+          {loading ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[...Array(4)].map((_, i) => (
+                <div key={i} className="h-80 rounded-3xl bg-ivory-300/60 animate-pulse" />
+              ))}
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {moodProducts.map((product, idx) => (
+                <Reveal key={product._id} delay={idx * 60}>
+                  <ProductCard product={product} />
+                </Reveal>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Signature Promise Banner */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <Reveal direction="scale">
+          <div className="rounded-3xl bg-gradient-to-r from-espresso-900 via-espresso-800 to-espresso-900 text-ivory-100 p-8 sm:p-12 border border-gold-500/50 shadow-gold grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div className="lg:col-span-8 space-y-4">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/20 border border-gold-400/50 text-gold-300 text-xs font-semibold">
+                <Sparkles className="w-3.5 h-3.5" /> The Divik Tales Promise
+              </span>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ivory-50">
+                Wear It Every Day — Through Rain, Coffee Runs &amp; Celebrations
+              </h2>
+              <p className="text-sm sm:text-base text-ivory-300 max-w-2xl leading-relaxed">
+                Every piece is forged from surgical-grade 316L stainless steel and vacuum-coated in
+                18K PVD gold so it stays luminous without turning your skin green or losing its shine.
+              </p>
+            </div>
+            <div className="lg:col-span-4 flex flex-col sm:flex-row lg:flex-col gap-3">
+              <Link
+                to="/shop"
+                className="px-6 py-3.5 rounded-full bg-gold-500 hover:bg-gold-400 text-espresso-900 text-xs font-bold uppercase tracking-wider text-center transition-colors"
+              >
+                Explore Full Collection
+              </Link>
+              <Link
+                to="/shop?category=Necklaces"
+                className="px-6 py-3.5 rounded-full border border-gold-400/60 hover:bg-ivory-100/10 text-ivory-100 text-xs font-bold uppercase tracking-wider text-center transition-colors"
+              >
+                View Signature Necklaces
+              </Link>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+
+      {/* Under ₹299 Everyday Picks */}
+      {budgetPicks.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
+          <Reveal>
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+              <div>
+                <p className="text-xs uppercase tracking-[0.22em] text-gold-700 font-semibold">
+                  Pocket-Friendly Luxury
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl font-bold text-espresso-900 mt-1">
+                  Everyday Picks Under ₹299
+                </h2>
+              </div>
+              <Link
+                to="/shop?maxPrice=299"
+                className="text-xs font-bold uppercase tracking-wider text-gold-700 hover:text-espresso-900 inline-flex items-center gap-1"
+              >
+                Explore Under ₹299 <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </Reveal>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {budgetPicks.map((product, idx) => (
+              <Reveal key={product._id} delay={idx * 70}>
+                <ProductCard product={product} />
+              </Reveal>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Testimonials */}
+      <section className="bg-rose-50/70 border-t border-gold-200/70 py-16">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <Reveal>
+            <div className="text-center max-w-2xl mx-auto mb-12">
+              <p className="text-xs uppercase tracking-[0.22em] text-rose-500 font-semibold">
+                Loved Across India
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-espresso-900 mt-1">
+                Stories from Our Patrons
+              </h2>
+            </div>
+          </Reveal>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {[
+              {
+                name: 'Ananya Sharma',
+                city: 'Mumbai',
+                quote:
+                  'I have worn the Aurelia Clover necklace daily for 4 months — even in Mumbai humidity — and the 18K gold finish still looks brand new.',
+              },
+              {
+                name: 'Kavya Deshmukh',
+                city: 'Pune',
+                quote:
+                  'The Zara Nail Kada and Tulip Tennis Bracelet look like fine gold jewelry at a fraction of the price. Zero tarnish after daily showers!',
+              },
+              {
+                name: 'Meera Nair',
+                city: 'Bengaluru',
+                quote:
+                  'The layered herringbone chain and twisted hoops are so lightweight and classy. Packaging feels truly royal!',
+              },
+            ].map((review, idx) => (
+              <Reveal key={review.name} delay={idx * 90}>
+                <div className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 shadow-card hover:shadow-gold hover:-translate-y-1 transition-all duration-300">
+                  <div className="flex gap-1 mb-3 text-gold-400">
+                    {[...Array(5)].map((_, i) => (
+                      <Star key={i} className="w-4 h-4 fill-current" />
+                    ))}
+                  </div>
+                  <p className="text-sm text-espresso-800 leading-relaxed italic">“{review.quote}”</p>
+                  <div className="mt-4 pt-4 border-t border-gold-200/60">
+                    <p className="font-serif text-base font-bold text-espresso-900">{review.name}</p>
+                    <p className="text-xs text-espresso-600">{review.city} • Verified Buyer</p>
+                  </div>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

@@ -1,0 +1,1258 @@
+import { useEffect, useState } from 'react';
+import {
+  LayoutDashboard,
+  Trash2,
+  PlusCircle,
+  Package,
+  RotateCcw,
+  Tag,
+  MessageSquare,
+  Check,
+  X,
+  Save,
+  Users,
+  Upload,
+  IndianRupee,
+  Search,
+  Sparkles,
+  LogOut,
+  Eye,
+  Menu,
+  RefreshCw,
+  AlertTriangle,
+} from 'lucide-react';
+import { apiFetch } from '../utils/api';
+import { useStore } from '../context/StoreContext';
+import SmartImage from '../components/SmartImage';
+
+const CATEGORIES = [
+  'Necklaces',
+  'Bracelets',
+  'Earrings',
+  'Anklets',
+  'Rings',
+  'Waist Chains',
+  'Watches',
+  'Festive Rakhi',
+];
+
+const STATUS_COLORS = {
+  Confirmed: 'bg-gold-100 text-gold-800 border-gold-300',
+  Processing: 'bg-ivory-200 text-espresso-900 border-gold-300',
+  Shipped: 'bg-blue-50 text-blue-700 border-blue-200',
+  Delivered: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+  Cancelled: 'bg-rose-50 text-rose-600 border-rose-200',
+};
+
+export default function AdminPage() {
+  const { user, loginSuccess, logout, showToast } = useStore();
+  const [adminCreds, setAdminCreds] = useState({ email: '', password: '' });
+  const [adminError, setAdminError] = useState('');
+  const [adminLoading, setAdminLoading] = useState(false);
+
+  const [tab, setTab] = useState('overview'); // 'overview' | 'orders' | 'returns' | 'add-product' | 'catalog' | 'customers' | 'reviews'
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+
+  const [products, setProducts] = useState([]);
+  const [orders, setOrders] = useState([]);
+  const [customers, setCustomers] = useState([]);
+  const [reviews, setReviews] = useState([]);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState('All');
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [editingPrices, setEditingPrices] = useState({});
+  const [zoomPhoto, setZoomPhoto] = useState(null);
+
+  const [form, setForm] = useState({
+    name: '',
+    sku: '',
+    category: 'Necklaces',
+    retailPrice: 399,
+    mrp: 799,
+    stock: 100,
+    badge: 'New Arrival',
+    description: '18K PVD gold-plated 316L anti-tarnish stainless steel jewelry.',
+    images: [],
+  });
+  const [creating, setCreating] = useState(false);
+
+  const loadAll = async () => {
+    setRefreshing(true);
+    await Promise.all([
+      apiFetch('/products?limit=100').then((res) => setProducts(res.products || [])).catch(() => {}),
+      apiFetch('/orders').then((res) => setOrders(Array.isArray(res) ? res : [])).catch(() => {}),
+      apiFetch('/auth/customers').then((res) => setCustomers(Array.isArray(res) ? res : [])).catch(() => {}),
+      apiFetch('/reviews').then((res) => setReviews(Array.isArray(res) ? res : [])).catch(() => {}),
+    ]);
+    setRefreshing(false);
+  };
+
+  useEffect(() => {
+    if (user?.role === 'admin') {
+      loadAll();
+      const timer = setInterval(loadAll, 15000);
+      return () => clearInterval(timer);
+    }
+  }, [user]);
+
+  const handleAdminLogin = async (e) => {
+    e.preventDefault();
+    setAdminError('');
+    setAdminLoading(true);
+    try {
+      const res = await apiFetch('/auth/login', {
+        method: 'POST',
+        body: JSON.stringify(adminCreds),
+      });
+      if (res.user?.role !== 'admin') {
+        setAdminError('Access denied. Only the Divik Tales Admin account can sign in here.');
+        setAdminLoading(false);
+        return;
+      }
+      loginSuccess(res.token, res.user);
+      showToast('Welcome to Divik Tales Admin');
+    } catch (err) {
+      setAdminError(err.message);
+    } finally {
+      setAdminLoading(false);
+    }
+  };
+
+  const handlePhotoSelect = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    files.slice(0, 4).forEach((file) => {
+      if (!file.type.startsWith('image/')) {
+        showToast('Please select valid image files (JPG, PNG, WEBP).');
+        return;
+      }
+      if (file.size > 3 * 1024 * 1024) {
+        showToast('Each photo must be under 3 MB.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        setForm((prev) => ({
+          ...prev,
+          images: [...prev.images, reader.result].slice(0, 4),
+        }));
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const removeFormPhoto = (idx) => {
+    setForm((prev) => ({
+      ...prev,
+      images: prev.images.filter((_, i) => i !== idx),
+    }));
+  };
+
+  const handleCreateProduct = async (e) => {
+    e.preventDefault();
+    if (form.images.length === 0) {
+      showToast('Please upload at least 1 product photo.');
+      return;
+    }
+    setCreating(true);
+    try {
+      const slug = form.name
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/(^-|-$)/g, '');
+      await apiFetch('/products', {
+        method: 'POST',
+        body: JSON.stringify({
+          ...form,
+          slug: `${slug}-${Date.now().toString().slice(-4)}`,
+          images: form.images,
+          retailPrice: Number(form.retailPrice),
+          mrp: Number(form.mrp),
+          wholesalePrice: Number(form.retailPrice),
+          stock: Number(form.stock),
+        }),
+      });
+      showToast('New jewelry piece added to catalog!');
+      setForm({
+        name: '',
+        sku: '',
+        category: 'Necklaces',
+        retailPrice: 399,
+        mrp: 799,
+        stock: 100,
+        badge: 'New Arrival',
+        description: '18K PVD gold-plated 316L anti-tarnish stainless steel jewelry.',
+        images: [],
+      });
+      await loadAll();
+      setTab('catalog');
+    } catch (err) {
+      showToast(err.message);
+    } finally {
+      setCreating(false);
+    }
+  };
+
+  const handleSavePrice = async (product) => {
+    const edits = editingPrices[product._id];
+    if (!edits) return;
+    try {
+      await apiFetch(`/products/${product._id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          name: edits.name ?? product.name,
+          retailPrice: Number(edits.retailPrice ?? product.retailPrice),
+          mrp: Number(edits.mrp ?? product.mrp),
+          stock: Number(edits.stock ?? product.stock),
+        }),
+      });
+      showToast(`Saved updates for ${edits.name ?? product.name}`);
+      loadAll();
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  const handleDeleteProduct = async (id) => {
+    try {
+      await apiFetch(`/products/${id}`, { method: 'DELETE' });
+      showToast('Product removed');
+      loadAll();
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  const handleToggleStock = async (product) => {
+    const nextStock = (product.stock ?? 0) > 0 ? 0 : 50;
+    try {
+      await apiFetch(`/products/${product._id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ stock: nextStock }),
+      });
+      showToast(
+        nextStock === 0
+          ? `${product.name} marked Out of Stock`
+          : `${product.name} restocked (50 pcs)`
+      );
+      loadAll();
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  const handleOrderStatus = async (orderId, status) => {
+    try {
+      await apiFetch(`/orders/${orderId}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+      showToast(`Order marked ${status}`);
+      loadAll();
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  const handleReturnStatus = async (orderId, status) => {
+    try {
+      await apiFetch(`/orders/${orderId}/return-status`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status }),
+      });
+      showToast(`Return request ${status}`);
+      loadAll();
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  const handleDeleteReview = async (id) => {
+    try {
+      await apiFetch(`/reviews/${id}`, { method: 'DELETE' });
+      showToast('Review deleted');
+      loadAll();
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  if (!user || user.role !== 'admin') {
+    return (
+      <div className="min-h-screen flex items-center justify-center px-4 py-16 bg-ivory-100">
+        <div className="w-full max-w-md bg-ivory-50 border border-gold-300 rounded-[2rem] p-8 shadow-gold space-y-5">
+          <div className="text-center">
+            <img
+              src="/logo.jpg"
+              alt="Divik Tales"
+              className="w-16 h-16 rounded-full mx-auto mb-3 border-2 border-gold-400 object-cover shadow-gold"
+            />
+            <h1 className="font-serif text-3xl font-bold text-espresso-900">Studio Admin</h1>
+            <p className="text-xs text-espresso-600 mt-1">
+              Restricted to the single Divik Tales administrator.
+            </p>
+          </div>
+
+          {adminError && (
+            <div className="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-600 text-xs">
+              {adminError}
+            </div>
+          )}
+
+          <form onSubmit={handleAdminLogin} className="space-y-4">
+            <input
+              required
+              type="email"
+              placeholder="Admin Email"
+              value={adminCreds.email}
+              onChange={(e) => setAdminCreds({ ...adminCreds, email: e.target.value })}
+              className="w-full px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+            />
+            <input
+              required
+              type="password"
+              placeholder="Admin Password"
+              value={adminCreds.password}
+              onChange={(e) => setAdminCreds({ ...adminCreds, password: e.target.value })}
+              className="w-full px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+            />
+            <button
+              type="submit"
+              disabled={adminLoading}
+              className="w-full py-3.5 rounded-full bg-espresso-900 hover:bg-gold-600 text-ivory-100 text-xs font-bold uppercase tracking-wider transition-colors shadow-gold"
+            >
+              {adminLoading ? 'Verifying...' : 'Sign In as Admin'}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
+
+  const returnOrders = orders.filter((o) => o.returnRequest);
+  const pendingReturns = returnOrders.filter((o) => o.returnRequest?.status === 'Pending Review').length;
+  const totalRevenue = orders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
+  const lowStockProducts = products.filter((p) => (p.stock ?? 0) <= 10);
+
+  const filteredOrders = orders.filter((o) => {
+    const matchesStatus = orderStatusFilter === 'All' || o.status === orderStatusFilter;
+    const term = orderSearch.trim().toLowerCase();
+    const matchesSearch =
+      !term ||
+      o.orderNumber?.toLowerCase().includes(term) ||
+      o.shippingAddress?.fullName?.toLowerCase().includes(term) ||
+      o.shippingAddress?.phone?.includes(term);
+    return matchesStatus && matchesSearch;
+  });
+
+  // Segregate orders by Order Date
+  const ordersByDate = filteredOrders.reduce((groups, order) => {
+    const dateKey = new Date(order.createdAt).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+    });
+    if (!groups[dateKey]) groups[dateKey] = [];
+    groups[dateKey].push(order);
+    return groups;
+  }, {});
+
+  const filteredProducts = products.filter((p) => {
+    const term = catalogSearch.trim().toLowerCase();
+    return (
+      !term ||
+      p.name.toLowerCase().includes(term) ||
+      p.sku.toLowerCase().includes(term) ||
+      p.category.toLowerCase().includes(term)
+    );
+  });
+
+  const NAV_ITEMS = [
+    { id: 'overview', label: 'Dashboard Overview', icon: LayoutDashboard },
+    { id: 'orders', label: 'Orders', count: orders.length, icon: Package },
+    { id: 'returns', label: 'Returns & Photos', count: returnOrders.length, icon: RotateCcw },
+    { id: 'add-product', label: 'Add New Product', icon: PlusCircle },
+    { id: 'catalog', label: 'Catalog & Pricing', count: products.length, icon: Tag },
+    { id: 'customers', label: 'Customers', count: customers.length, icon: Users },
+    { id: 'reviews', label: 'Customer Reviews', count: reviews.length, icon: MessageSquare },
+  ];
+
+  const activeNav = NAV_ITEMS.find((n) => n.id === tab) || NAV_ITEMS[0];
+
+  const SidebarContent = () => (
+    <div className="flex flex-col h-full bg-gradient-to-b from-espresso-900 via-espresso-800 to-espresso-900 text-ivory-100 border-r border-gold-600/40">
+      {/* Brand */}
+      <div className="p-6 border-b border-gold-600/30 flex items-center gap-3">
+        <img
+          src="/logo.jpg"
+          alt="Divik Tales"
+          className="w-12 h-12 rounded-full border-2 border-gold-400 object-cover shadow-gold shrink-0"
+        />
+        <div>
+          <span className="font-serif text-xl font-bold tracking-wider text-gold-300 block">
+            DIVIK TALES
+          </span>
+          <span className="text-[10px] uppercase tracking-[0.22em] text-ivory-300 block">
+            Studio Admin
+          </span>
+        </div>
+      </div>
+
+      {/* Nav Links */}
+      <nav className="flex-1 p-4 space-y-1.5 overflow-y-auto">
+        {NAV_ITEMS.map(({ id, label, count, icon: Icon }) => {
+          const active = tab === id;
+          return (
+            <button
+              key={id}
+              type="button"
+              onClick={() => {
+                setTab(id);
+                setSidebarOpen(false);
+              }}
+              className={`w-full flex items-center justify-between px-4 py-3 rounded-2xl text-xs font-semibold transition-all ${
+                active
+                  ? 'bg-gradient-to-r from-gold-500 to-gold-600 text-espresso-900 font-bold shadow-gold'
+                  : 'text-ivory-200 hover:bg-ivory-100/10 hover:text-gold-300'
+              }`}
+            >
+              <span className="flex items-center gap-3">
+                <Icon className="w-4 h-4 shrink-0" />
+                <span>{label}</span>
+              </span>
+              {count !== undefined && (
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                    active ? 'bg-espresso-900 text-gold-200' : 'bg-ivory-100/10 text-ivory-200'
+                  }`}
+                >
+                  {count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Admin Profile + Sign Out */}
+      <div className="p-4 border-t border-gold-600/30 space-y-3">
+        <div className="px-3 py-2.5 rounded-2xl bg-ivory-100/5 border border-gold-500/20">
+          <p className="text-[10px] uppercase tracking-wider text-gold-300 font-semibold">
+            Signed in as
+          </p>
+          <p className="font-serif text-base font-bold text-ivory-50 truncate">{user.name}</p>
+          <p className="text-[11px] text-ivory-300 truncate">{user.email}</p>
+        </div>
+
+        <button
+          type="button"
+          onClick={logout}
+          className="w-full py-2.5 px-4 rounded-full border border-gold-400/50 hover:bg-rose-500/20 hover:border-rose-300 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors"
+        >
+          <LogOut className="w-3.5 h-3.5" /> Sign Out
+        </button>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="min-h-screen flex bg-ivory-100 text-espresso-900">
+      {/* Desktop Fixed Sidebar */}
+      <aside className="hidden lg:block w-72 shrink-0 sticky top-0 h-screen">
+        <SidebarContent />
+      </aside>
+
+      {/* Mobile Sidebar Drawer */}
+      {sidebarOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-espresso-900/60 backdrop-blur-xs"
+            onClick={() => setSidebarOpen(false)}
+          />
+          <div className="relative w-72 max-w-[85vw] h-full z-10">
+            <SidebarContent />
+          </div>
+        </div>
+      )}
+
+      {/* Main Content */}
+      <div className="flex-1 min-w-0 flex flex-col">
+        {/* Top Bar */}
+        <header className="sticky top-0 z-30 bg-ivory-50/90 backdrop-blur-md border-b border-gold-200 px-4 sm:px-8 py-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarOpen(true)}
+              className="lg:hidden p-2 rounded-xl bg-ivory-200 text-espresso-900"
+              aria-label="Open sidebar"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.2em] text-gold-700 font-semibold flex items-center gap-1">
+                <Sparkles className="w-3 h-3" /> Divik Tales Management
+              </p>
+              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
+                {activeNav.label}
+              </h1>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={loadAll}
+            className="px-4 py-2 rounded-full bg-ivory-200 hover:bg-gold-100 border border-gold-300 text-xs font-bold text-espresso-900 inline-flex items-center gap-1.5 transition-colors"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+        </header>
+
+        <main className="flex-1 p-4 sm:p-8 space-y-8">
+          {/* Automatic Low Stock / Out of Stock Intimation Banner */}
+          {lowStockProducts.length > 0 && (
+            <div className="rounded-3xl bg-rose-50 border border-rose-300 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-card">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-2xl bg-rose-100 text-rose-500 flex items-center justify-center shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <p className="font-serif text-lg font-bold text-espresso-900">
+                    Low Stock Alert ({lowStockProducts.length}{' '}
+                    {lowStockProducts.length === 1 ? 'item' : 'items'} need attention)
+                  </p>
+                  <p className="text-xs text-espresso-700 mt-0.5">
+                    {lowStockProducts
+                      .slice(0, 4)
+                      .map((p) => `${p.name} (${p.stock <= 0 ? 'Out of Stock' : `${p.stock} left`})`)
+                      .join(' • ')}
+                    {lowStockProducts.length > 4 ? ` • +${lowStockProducts.length - 4} more` : ''}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTab('catalog')}
+                className="px-5 py-2.5 rounded-full bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold uppercase tracking-wider shrink-0 transition-colors"
+              >
+                Restock Now
+              </button>
+            </div>
+          )}
+
+          {/* SCREEN 1: OVERVIEW */}
+          {tab === 'overview' && (
+            <div className="space-y-8">
+              <div className="grid grid-cols-2 xl:grid-cols-5 gap-4">
+                {[
+                  { label: 'Total Revenue', value: `₹${totalRevenue.toLocaleString()}`, icon: IndianRupee, accent: 'text-gold-700 bg-gold-100' },
+                  { label: 'Total Orders', value: orders.length, icon: Package, accent: 'text-espresso-900 bg-ivory-200' },
+                  { label: 'Pending Returns', value: pendingReturns, icon: RotateCcw, accent: 'text-rose-500 bg-rose-100' },
+                  { label: 'Catalog Items', value: products.length, icon: Tag, accent: 'text-gold-700 bg-gold-100' },
+                  { label: 'Customers', value: customers.length, icon: Users, accent: 'text-espresso-900 bg-ivory-200' },
+                ].map(({ label, value, icon: Icon, accent }) => (
+                  <div
+                    key={label}
+                    className="bg-ivory-50 border border-gold-200 rounded-3xl p-5 shadow-card flex items-center gap-3.5"
+                  >
+                    <div className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${accent}`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wider text-espresso-600 font-semibold">{label}</p>
+                      <p className="font-serif text-2xl font-bold text-espresso-900">{value}</p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 shadow-card space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-serif text-2xl font-bold text-espresso-900">Recent Orders</h2>
+                    <button
+                      type="button"
+                      onClick={() => setTab('orders')}
+                      className="text-xs font-bold text-gold-700 underline"
+                    >
+                      View All
+                    </button>
+                  </div>
+                  {orders.length === 0 ? (
+                    <p className="text-sm text-espresso-600 py-6 text-center">No orders placed yet.</p>
+                  ) : (
+                    <div className="space-y-3">
+                      {orders.slice(0, 4).map((o) => (
+                        <div key={o._id} className="flex items-center justify-between p-3 rounded-2xl bg-ivory-100 border border-gold-200/70 text-xs">
+                          <div>
+                            <p className="font-bold text-espresso-900">{o.orderNumber} — {o.shippingAddress?.fullName}</p>
+                            <p className="text-espresso-600">{o.items.length} items • {o.status}</p>
+                          </div>
+                          <span className="font-bold text-sm text-espresso-900">₹{o.totalAmount}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 shadow-card space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h2 className="font-serif text-2xl font-bold text-espresso-900">Quick Actions</h2>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setTab('add-product')}
+                      className="p-4 rounded-2xl bg-espresso-900 hover:bg-gold-600 text-ivory-100 text-left transition-colors"
+                    >
+                      <PlusCircle className="w-5 h-5 text-gold-300 mb-2" />
+                      <p className="font-serif text-lg font-bold">Add Jewelry</p>
+                      <p className="text-[11px] text-ivory-300">Upload photos directly from device</p>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTab('returns')}
+                      className="p-4 rounded-2xl bg-ivory-200 hover:bg-rose-100 border border-gold-300 text-espresso-900 text-left transition-colors"
+                    >
+                      <RotateCcw className="w-5 h-5 text-rose-500 mb-2" />
+                      <p className="font-serif text-lg font-bold">Inspect Returns</p>
+                      <p className="text-[11px] text-espresso-600">{pendingReturns} pending photo review</p>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 2: ORDERS */}
+          {tab === 'orders' && (
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="relative flex-1 min-w-[220px] max-w-sm">
+                  <Search className="w-4 h-4 text-espresso-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    value={orderSearch}
+                    onChange={(e) => setOrderSearch(e.target.value)}
+                    placeholder="Search order #, customer, phone..."
+                    className="w-full pl-10 pr-4 py-2.5 rounded-full bg-ivory-50 border border-gold-300 text-xs focus:outline-none focus:border-gold-500"
+                  />
+                </div>
+
+                <div className="flex flex-wrap gap-1.5">
+                  {['All', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setOrderStatusFilter(s)}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border ${
+                        orderStatusFilter === s
+                          ? 'bg-espresso-900 text-ivory-100 border-espresso-900'
+                          : 'bg-ivory-50 text-espresso-800 border-gold-200'
+                      }`}
+                    >
+                      {s}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {filteredOrders.length === 0 ? (
+                <p className="text-sm text-espresso-600 bg-ivory-50 p-10 rounded-3xl border border-gold-200 text-center">
+                  No matching orders found.
+                </p>
+              ) : (
+                Object.entries(ordersByDate).map(([dateLabel, dayOrders]) => (
+                  <div key={dateLabel} className="space-y-4">
+                    <div className="flex items-center justify-between px-4 py-2 rounded-2xl bg-ivory-200 border border-gold-300/70">
+                      <span className="font-serif text-lg font-bold text-espresso-900">
+                        {dateLabel}
+                      </span>
+                      <span className="text-xs font-bold text-gold-700">
+                        {dayOrders.length} {dayOrders.length === 1 ? 'Order' : 'Orders'}
+                      </span>
+                    </div>
+
+                    {dayOrders.map((order) => (
+                      <div
+                        key={order._id}
+                        className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 space-y-4 shadow-card hover:shadow-gold transition-shadow"
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold-200/70 pb-3">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <span className="font-serif text-2xl font-bold text-espresso-900">
+                              {order.orderNumber}
+                            </span>
+                            <span
+                              className={`px-3 py-0.5 rounded-full text-[11px] font-bold border ${
+                                STATUS_COLORS[order.status] || 'bg-ivory-200 text-espresso-900'
+                              }`}
+                            >
+                              {order.status}
+                            </span>
+                            {order.returnRequest && (
+                              <span className="px-3 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-500 border border-rose-200">
+                                {order.returnRequest.type}: {order.returnRequest.reason}
+                              </span>
+                            )}
+                            <span className="text-xs text-espresso-600">
+                              {new Date(order.createdAt).toLocaleTimeString([], {
+                                hour: '2-digit',
+                                minute: '2-digit',
+                              })}{' '}
+                              • {order.paymentMethod}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xl font-bold text-espresso-900 mr-2">
+                              ₹{order.totalAmount}
+                            </span>
+                            {['Shipped', 'Delivered', 'Cancelled'].map((quickStatus) => (
+                              <button
+                                key={quickStatus}
+                                type="button"
+                                onClick={() => handleOrderStatus(order._id, quickStatus)}
+                                className={`px-3 py-1 rounded-full text-[11px] font-bold border transition-colors ${
+                                  order.status === quickStatus
+                                    ? 'bg-espresso-900 text-ivory-100 border-espresso-900'
+                                    : 'bg-ivory-100 text-espresso-800 border-gold-300 hover:border-gold-500'
+                                }`}
+                              >
+                                {quickStatus}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                          <div className="bg-ivory-100 p-4 rounded-2xl border border-gold-200/60 space-y-1.5">
+                            <p className="font-bold text-gold-700 uppercase tracking-wider mb-1">
+                              Customer &amp; Delivery Address
+                            </p>
+                            <p><strong>Name:</strong> {order.shippingAddress?.fullName}</p>
+                            <p><strong>Phone:</strong> {order.shippingAddress?.phone}</p>
+                            <p><strong>Email:</strong> {order.shippingAddress?.email}</p>
+                            <p>
+                              <strong>Address:</strong> {order.shippingAddress?.street},{' '}
+                              {order.shippingAddress?.city}, {order.shippingAddress?.state} -{' '}
+                              {order.shippingAddress?.pincode}
+                            </p>
+                          </div>
+
+                          <div className="bg-ivory-100 p-4 rounded-2xl border border-gold-200/60 space-y-2">
+                            <p className="font-bold text-gold-700 uppercase tracking-wider mb-1">
+                              Ordered Jewelry ({order.items.length})
+                            </p>
+                            {order.items.map((item, idx) => (
+                              <div key={idx} className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  <SmartImage
+                                    src={item.image}
+                                    alt={item.name}
+                                    className="w-8 h-8 rounded-lg object-cover shrink-0"
+                                  />
+                                  <span className="truncate">
+                                    {item.name} × {item.quantity}
+                                  </span>
+                                </div>
+                                <span className="font-bold shrink-0">₹{item.lineTotal}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Automatic Return / Exchange Notice + Uploaded Photo inside Order */}
+                        {order.returnRequest && (
+                          <div className="p-4 rounded-2xl bg-rose-50/80 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => setZoomPhoto(order.returnRequest.photoData)}
+                                className="w-16 h-16 rounded-xl overflow-hidden border border-rose-300 shrink-0"
+                              >
+                                <img
+                                  src={order.returnRequest.photoData}
+                                  alt="Return proof"
+                                  className="w-full h-full object-cover"
+                                />
+                              </button>
+                              <div className="text-xs space-y-1">
+                                <p className="font-bold text-rose-600">
+                                  {order.returnRequest.type} Requested — {order.returnRequest.reason} ({order.returnRequest.status})
+                                </p>
+                                <p className="text-espresso-800">“{order.returnRequest.description}”</p>
+                              </div>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setTab('returns')}
+                              className="px-4 py-2 rounded-full bg-rose-500 text-white text-xs font-bold shrink-0"
+                            >
+                              Manage in Returns
+                            </button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* SCREEN 3: RETURNS & DEFECT PHOTOS */}
+          {tab === 'returns' && (
+            <div className="space-y-4">
+              {returnOrders.length === 0 ? (
+                <p className="text-sm text-espresso-600 bg-ivory-50 p-10 rounded-3xl border border-gold-200 text-center">
+                  No return or exchange requests yet.
+                </p>
+              ) : (
+                returnOrders.map((order) => (
+                  <div
+                    key={order._id}
+                    className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center shadow-card"
+                  >
+                    <div className="md:col-span-3">
+                      <button
+                        type="button"
+                        onClick={() => setZoomPhoto(order.returnRequest.photoData)}
+                        className="group relative block w-full aspect-square rounded-2xl overflow-hidden border border-gold-300"
+                      >
+                        <img
+                          src={order.returnRequest.photoData}
+                          alt="Customer defect upload"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                        />
+                        <span className="absolute inset-0 bg-espresso-900/35 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-1">
+                          <Eye className="w-4 h-4" /> Zoom Photo
+                        </span>
+                      </button>
+                    </div>
+
+                    <div className="md:col-span-6 space-y-2 text-sm">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-serif text-2xl font-bold text-espresso-900">
+                          {order.orderNumber}
+                        </span>
+                        <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-500">
+                          {order.returnRequest.type} • {order.returnRequest.status}
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold text-gold-700">
+                        Reason: {order.returnRequest.reason}
+                      </p>
+                      <p className="text-xs text-espresso-800 bg-ivory-100 p-3.5 rounded-xl border border-gold-200/70">
+                        “{order.returnRequest.description}”
+                      </p>
+                      <p className="text-xs text-espresso-600">
+                        Customer: {order.shippingAddress?.fullName} • {order.shippingAddress?.phone}
+                      </p>
+                    </div>
+
+                    <div className="md:col-span-3 flex flex-col gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() => handleReturnStatus(order._id, 'Approved')}
+                        className="py-3 px-4 rounded-full bg-espresso-900 hover:bg-gold-600 text-ivory-100 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <Check className="w-4 h-4" /> Approve Request
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleReturnStatus(order._id, 'Rejected')}
+                        className="py-3 px-4 rounded-full border border-rose-300 text-rose-500 hover:bg-rose-50 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
+                      >
+                        <X className="w-4 h-4" /> Reject Request
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+
+          {/* SCREEN 4: ADD NEW PRODUCT (DIRECT DEVICE PHOTO UPLOAD) */}
+          {tab === 'add-product' && (
+            <form
+              onSubmit={handleCreateProduct}
+              className="bg-ivory-50 border border-gold-300 rounded-3xl p-6 sm:p-8 shadow-gold space-y-6 max-w-4xl"
+            >
+              <div>
+                <h2 className="font-serif text-3xl font-bold text-espresso-900">
+                  Add New Jewelry Piece
+                </h2>
+                <p className="text-xs text-espresso-600 mt-1">
+                  Upload photos directly from your device — saved permanently to MongoDB Atlas.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input
+                  required
+                  placeholder="Product Name"
+                  value={form.name}
+                  onChange={(e) => setForm({ ...form, name: e.target.value })}
+                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                />
+                <input
+                  required
+                  placeholder="SKU (e.g. DT-NCK-099)"
+                  value={form.sku}
+                  onChange={(e) => setForm({ ...form, sku: e.target.value })}
+                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                />
+                <select
+                  value={form.category}
+                  onChange={(e) => setForm({ ...form, category: e.target.value })}
+                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {c}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  placeholder="Badge (e.g. Bestseller, New Arrival)"
+                  value={form.badge}
+                  onChange={(e) => setForm({ ...form, badge: e.target.value })}
+                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                />
+                <input
+                  required
+                  type="number"
+                  placeholder="Selling Price (₹)"
+                  value={form.retailPrice}
+                  onChange={(e) => setForm({ ...form, retailPrice: e.target.value })}
+                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                />
+                <input
+                  required
+                  type="number"
+                  placeholder="MRP (₹)"
+                  value={form.mrp}
+                  onChange={(e) => setForm({ ...form, mrp: e.target.value })}
+                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                />
+                <input
+                  required
+                  type="number"
+                  placeholder="Stock"
+                  value={form.stock}
+                  onChange={(e) => setForm({ ...form, stock: e.target.value })}
+                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                />
+                <input
+                  required
+                  placeholder="Short Description"
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-espresso-800 mb-2">
+                  Product Photos (Upload directly from device, up to 4 photos) *
+                </label>
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="w-32 h-32 rounded-2xl border-2 border-dashed border-gold-400 hover:border-gold-600 bg-ivory-100 flex flex-col items-center justify-center cursor-pointer text-center p-2 transition-colors">
+                    <input
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handlePhotoSelect}
+                      className="hidden"
+                    />
+                    <Upload className="w-6 h-6 text-gold-600 mb-1" />
+                    <span className="text-[11px] font-semibold text-espresso-800">
+                      Upload Photo
+                    </span>
+                  </label>
+
+                  {form.images.map((img, idx) => (
+                    <div key={idx} className="relative w-32 h-32 rounded-2xl overflow-hidden border border-gold-300 shadow-sm">
+                      <img src={img} alt="Preview" className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => removeFormPhoto(idx)}
+                        className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-espresso-900/80 text-white flex items-center justify-center hover:bg-rose-500"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={creating}
+                className="px-8 py-3.5 rounded-full bg-espresso-900 hover:bg-gold-600 text-ivory-100 text-xs font-bold uppercase tracking-wider inline-flex items-center justify-center gap-2 shadow-gold transition-colors"
+              >
+                <PlusCircle className="w-4 h-4" />
+                {creating ? 'Saving to MongoDB...' : 'Publish Product'}
+              </button>
+            </form>
+          )}
+
+          {/* SCREEN 5: CATALOG & PRICING */}
+          {tab === 'catalog' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div className="relative flex-1 min-w-[220px] max-w-sm">
+                  <Search className="w-4 h-4 text-espresso-600 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    value={catalogSearch}
+                    onChange={(e) => setCatalogSearch(e.target.value)}
+                    placeholder="Search catalog by name, SKU, category..."
+                    className="w-full pl-10 pr-4 py-2.5 rounded-full bg-ivory-50 border border-gold-300 text-xs focus:outline-none focus:border-gold-500"
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTab('add-product')}
+                  className="px-5 py-2.5 rounded-full bg-espresso-900 hover:bg-gold-600 text-ivory-100 text-xs font-bold uppercase tracking-wider inline-flex items-center gap-1.5"
+                >
+                  <PlusCircle className="w-4 h-4" /> Add Product
+                </button>
+              </div>
+
+              <div className="bg-ivory-50 border border-gold-200 rounded-3xl overflow-x-auto shadow-card">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-ivory-200 text-xs uppercase text-espresso-700">
+                    <tr>
+                      <th className="p-4">Photo</th>
+                      <th className="p-4">Name</th>
+                      <th className="p-4">Category</th>
+                      <th className="p-4">Price (₹)</th>
+                      <th className="p-4">MRP (₹)</th>
+                      <th className="p-4">Stock</th>
+                      <th className="p-4 text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gold-200/70">
+                    {filteredProducts.map((p) => {
+                      const edit = editingPrices[p._id] || {};
+                      return (
+                        <tr key={p._id} className="hover:bg-ivory-100/60">
+                          <td className="p-3">
+                            <SmartImage
+                              src={p.images?.[0]}
+                              alt={p.name}
+                              className="w-12 h-12 rounded-xl object-cover border border-gold-200"
+                            />
+                          </td>
+                          <td className="p-4 font-semibold text-espresso-900">
+                            <input
+                              value={edit.name ?? p.name}
+                              onChange={(e) =>
+                                setEditingPrices({
+                                  ...editingPrices,
+                                  [p._id]: { ...edit, name: e.target.value },
+                                })
+                              }
+                              className="w-full min-w-[180px] px-2.5 py-1 rounded-lg border border-transparent hover:border-gold-300 focus:border-gold-500 bg-transparent focus:bg-ivory-100 text-sm font-semibold"
+                            />
+                          </td>
+                          <td className="p-4 text-xs text-espresso-700">{p.category}</td>
+                          <td className="p-4">
+                            <input
+                              type="number"
+                              value={edit.retailPrice ?? p.retailPrice}
+                              onChange={(e) =>
+                                setEditingPrices({
+                                  ...editingPrices,
+                                  [p._id]: { ...edit, retailPrice: e.target.value },
+                                })
+                              }
+                              className="w-20 px-2.5 py-1 rounded-lg border border-gold-300 bg-ivory-100 text-xs font-bold"
+                            />
+                          </td>
+                          <td className="p-4">
+                            <input
+                              type="number"
+                              value={edit.mrp ?? p.mrp}
+                              onChange={(e) =>
+                                setEditingPrices({
+                                  ...editingPrices,
+                                  [p._id]: { ...edit, mrp: e.target.value },
+                                })
+                              }
+                              className="w-20 px-2.5 py-1 rounded-lg border border-gold-300 bg-ivory-100 text-xs"
+                            />
+                          </td>
+                          <td className="p-4">
+                            <div className="flex items-center gap-2">
+                              <input
+                                type="number"
+                                value={edit.stock ?? p.stock}
+                                onChange={(e) =>
+                                  setEditingPrices({
+                                    ...editingPrices,
+                                    [p._id]: { ...edit, stock: e.target.value },
+                                  })
+                                }
+                                className="w-16 px-2.5 py-1 rounded-lg border border-gold-300 bg-ivory-100 text-xs"
+                              />
+                              {(p.stock ?? 0) <= 5 ? (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-600 whitespace-nowrap">
+                                  Out of Stock
+                                </span>
+                              ) : (p.stock ?? 0) <= 10 ? (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 whitespace-nowrap">
+                                  Low ({p.stock})
+                                </span>
+                              ) : (
+                                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 whitespace-nowrap">
+                                  In Stock
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="p-4 text-right space-x-2 whitespace-nowrap">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleStock(p)}
+                              className={`px-3 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                                (p.stock ?? 0) <= 5
+                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100'
+                                  : 'bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100'
+                              }`}
+                            >
+                              {(p.stock ?? 0) <= 5 ? 'Restock' : 'Out of Stock'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleSavePrice(p)}
+                              className="px-3 py-1.5 rounded-full bg-gold-100 hover:bg-gold-500 hover:text-white text-gold-800 text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                            >
+                              <Save className="w-3.5 h-3.5" /> Save
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteProduct(p._id)}
+                              className="text-rose-500 hover:text-rose-700 p-1.5"
+                              title="Delete product"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* SCREEN 6: CUSTOMERS */}
+          {tab === 'customers' && (
+            <div className="bg-ivory-50 border border-gold-200 rounded-3xl overflow-x-auto shadow-card">
+              {customers.length === 0 ? (
+                <p className="text-sm text-espresso-600 p-10 text-center">
+                  No registered customers yet.
+                </p>
+              ) : (
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-ivory-200 text-xs uppercase text-espresso-700">
+                    <tr>
+                      <th className="p-4">Customer Name</th>
+                      <th className="p-4">Type</th>
+                      <th className="p-4">Email</th>
+                      <th className="p-4">Phone</th>
+                      <th className="p-4">Last Order #</th>
+                      <th className="p-4">Saved Address</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-gold-200/70">
+                    {customers.map((c) => (
+                      <tr key={c._id}>
+                        <td className="p-4 font-semibold text-espresso-900">{c.name}</td>
+                        <td className="p-4">
+                          <span
+                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${
+                              c.type === 'Guest Checkout'
+                                ? 'bg-ivory-200 text-espresso-800'
+                                : 'bg-gold-100 text-gold-800'
+                            }`}
+                          >
+                            {c.type || 'Registered'}
+                          </span>
+                        </td>
+                        <td className="p-4 text-xs text-espresso-700">{c.email}</td>
+                        <td className="p-4 text-xs">{c.phone || '—'}</td>
+                        <td className="p-4 text-xs font-semibold text-gold-700">
+                          {c.lastOrderNumber || '—'}
+                        </td>
+                        <td className="p-4 text-xs text-espresso-700">
+                          {c.address?.street
+                            ? `${c.address.street}, ${c.address.city}, ${c.address.state} - ${c.address.pincode}`
+                            : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+
+          {/* SCREEN 7: REVIEWS */}
+          {tab === 'reviews' && (
+            <div className="space-y-3">
+              {reviews.length === 0 ? (
+                <p className="text-sm text-espresso-600 bg-ivory-50 p-10 rounded-3xl border border-gold-200 text-center">
+                  No customer reviews submitted yet.
+                </p>
+              ) : (
+                reviews.map((r) => (
+                  <div
+                    key={r._id}
+                    className="bg-ivory-50 border border-gold-200 rounded-2xl p-5 flex items-center justify-between gap-4 shadow-card"
+                  >
+                    <div>
+                      <p className="font-serif text-lg font-bold text-espresso-900">
+                        {r.customerName}{' '}
+                        <span className="text-xs font-sans text-gold-700 ml-2">
+                          ★ {r.rating}/5 on {r.productName}
+                        </span>
+                      </p>
+                      <p className="text-sm text-espresso-700 mt-1">“{r.comment}”</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteReview(r._id)}
+                      className="text-rose-500 hover:text-rose-700 p-2"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Zoom Photo Modal */}
+      {zoomPhoto && (
+        <div
+          className="fixed inset-0 z-50 bg-espresso-900/80 backdrop-blur-sm flex items-center justify-center p-4"
+          onClick={() => setZoomPhoto(null)}
+        >
+          <img
+            src={zoomPhoto}
+            alt="Zoomed defect photo"
+            className="max-w-full max-h-[85vh] rounded-3xl border-2 border-gold-400 shadow-2xl"
+          />
+        </div>
+      )}
+    </div>
+  );
+}
