@@ -1,4 +1,6 @@
-const API_BASE = '/api';
+const API_BASE =
+  import.meta.env.VITE_API_URL ||
+  (import.meta.env.PROD ? 'https://divik-tales.onrender.com/api' : '/api');
 
 export async function apiFetch(path, options = {}) {
   const token = localStorage.getItem('dt_token');
