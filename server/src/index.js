@@ -2,6 +2,9 @@ import 'dotenv/config';
 import express from 'express';
 import cors from 'cors';
 import mongoose from 'mongoose';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { connectDB } from './config/db.js';
 import { ensureSeedData } from './seed.js';
 import productRoutes from './routes/products.js';
@@ -10,11 +13,15 @@ import orderRoutes from './routes/orders.js';
 import subscriberRoutes from './routes/subscribers.js';
 import reviewRoutes from './routes/reviews.js';
 
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
 const app = express();
 
+const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
 app.use(
   cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    origin: allowedOrigin === '*' ? true : allowedOrigin.split(',').map((s) => s.trim()),
     credentials: true,
   })
 );
@@ -33,6 +40,15 @@ app.use('/api/auth', authRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/subscribers', subscriberRoutes);
 app.use('/api/reviews', reviewRoutes);
+
+// Serve built React frontend in production when client/dist exists
+const clientDistPath = path.resolve(__dirname, '../../client/dist');
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath));
+  app.get('*', (_req, res) => {
+    res.sendFile(path.join(clientDistPath, 'index.html'));
+  });
+}
 
 app.use((err, _req, res, _next) => {
   console.error(err);
