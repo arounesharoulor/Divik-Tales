@@ -47,31 +47,31 @@ export default function Navbar() {
       {/* Main Header */}
       <div className="bg-ivory-100/95 backdrop-blur-md border-b border-gold-200/80 shadow-sm">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="h-20 flex items-center justify-between gap-4">
+          <div className="h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
             {/* Mobile Menu Toggle */}
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
-              className="lg:hidden p-2 rounded-xl text-espresso-900 hover:bg-ivory-200"
+              className="lg:hidden p-2 rounded-xl text-espresso-900 hover:bg-ivory-200 shrink-0"
               aria-label="Open menu"
             >
-              <Menu className="w-6 h-6" />
+              <Menu className="w-5 h-5 sm:w-6 sm:h-6" />
             </button>
 
             {/* Logo */}
-            <Link to="/" className="flex items-center gap-3 shrink-0 group">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full p-0.5 bg-gradient-to-br from-gold-400 via-gold-500 to-gold-700 shadow-gold">
+            <Link to="/" className="flex items-center gap-2 sm:gap-3 shrink-0 group min-w-0">
+              <div className="w-10 h-10 sm:w-14 sm:h-14 rounded-full p-0.5 bg-gradient-to-br from-gold-400 via-gold-500 to-gold-700 shadow-gold shrink-0">
                 <img
                   src="/logo.jpg"
                   alt="Divik Tales Logo"
                   className="w-full h-full rounded-full object-cover"
                 />
               </div>
-              <div className="leading-tight">
-                <span className="font-serif text-xl sm:text-2xl font-bold tracking-wider gold-gradient-text block">
+              <div className="leading-tight truncate">
+                <span className="font-serif text-lg sm:text-2xl font-bold tracking-wider gold-gradient-text block">
                   DIVIK TALES
                 </span>
-                <span className="text-[10px] uppercase tracking-[0.24em] text-espresso-700 font-semibold block">
+                <span className="text-[9px] sm:text-[10px] uppercase tracking-[0.2em] sm:tracking-[0.24em] text-espresso-700 font-semibold block">
                   Everyday Elegance
                 </span>
               </div>
@@ -91,14 +91,14 @@ export default function Navbar() {
             </nav>
 
             {/* Right Actions */}
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-1 sm:gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => setSearchOpen((prev) => !prev)}
-                className="p-2.5 rounded-full hover:bg-ivory-200 text-espresso-800 transition-colors"
+                className="p-2 sm:p-2.5 rounded-full hover:bg-ivory-200 text-espresso-800 transition-colors"
                 aria-label="Search"
               >
-                <Search className="w-5 h-5" />
+                <Search className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
 
               <Link
@@ -116,16 +116,16 @@ export default function Navbar() {
 
               <Link
                 to={user ? '/account' : '/login'}
-                className="p-2.5 rounded-full hover:bg-ivory-200 text-espresso-800 transition-colors"
+                className="p-2 sm:p-2.5 rounded-full hover:bg-ivory-200 text-espresso-800 transition-colors"
                 aria-label="Account"
               >
-                <User className="w-5 h-5" />
+                <User className="w-4 h-4 sm:w-5 sm:h-5" />
               </Link>
 
               <button
                 type="button"
                 onClick={() => setCartOpen(true)}
-                className="relative flex items-center gap-2 px-3.5 py-2 rounded-full bg-espresso-900 hover:bg-gold-600 text-ivory-100 transition-colors"
+                className="relative flex items-center gap-1.5 sm:gap-2 px-3 sm:px-3.5 py-2 rounded-full bg-espresso-900 hover:bg-gold-600 text-ivory-100 transition-colors"
                 aria-label="Shopping Bag"
               >
                 <ShoppingBag className="w-4 h-4" />

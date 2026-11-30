@@ -167,7 +167,7 @@ export default function ShopPage() {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
           {products.map((product, idx) => (
             <Reveal key={product._id} delay={idx * 50}>
               <ProductCard product={product} />

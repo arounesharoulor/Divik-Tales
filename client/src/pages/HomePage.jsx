@@ -137,7 +137,7 @@ export default function HomePage() {
 
             {/* Orbital Hero Crest */}
             <Reveal direction="left" delay={120} className="lg:col-span-5 flex justify-center">
-              <div className="relative w-72 h-72 sm:w-96 sm:h-96 animate-float-slow">
+              <div className="relative w-60 h-60 sm:w-80 sm:h-80 lg:w-96 lg:h-96 animate-float-slow">
                 <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-gold-300/40 via-rose-200/40 to-gold-100/60 blur-2xl" />
                 {/* Rotating dashed gold ring */}
                 <div className="absolute -inset-4 rounded-full border border-dashed border-gold-400/60 animate-spin-slow" />
@@ -286,7 +286,7 @@ export default function HomePage() {
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
               {moodProducts.map((product, idx) => (
                 <Reveal key={product._id} delay={idx * 60}>
                   <ProductCard product={product} />
@@ -352,7 +352,7 @@ export default function HomePage() {
               </Link>
             </div>
           </Reveal>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
             {budgetPicks.map((product, idx) => (
               <Reveal key={product._id} delay={idx * 70}>
                 <ProductCard product={product} />

@@ -118,32 +118,32 @@ export default function ProductCard({ product }) {
           )}
         </div>
 
-        <div className="p-4 flex-1 flex flex-col justify-between">
+        <div className="p-3 sm:p-4 flex-1 flex flex-col justify-between">
           <div>
-            <div className="flex items-center justify-between text-[11px] uppercase tracking-wider text-gold-700 font-semibold mb-1">
-              <span>{product.category}</span>
-              <span className="inline-flex items-center gap-1 text-espresso-700">
+            <div className="flex items-center justify-between text-[10px] sm:text-[11px] uppercase tracking-wider text-gold-700 font-semibold mb-1">
+              <span className="truncate">{product.category}</span>
+              <span className="inline-flex items-center gap-1 text-espresso-700 shrink-0">
                 <Star className="w-3 h-3 fill-gold-400 text-gold-400" />
                 {product.rating}
               </span>
             </div>
             <Link
               to={`/product/${product.slug}`}
-              className="font-serif text-lg font-semibold text-espresso-900 hover:text-gold-700 transition-colors line-clamp-1"
+              className="font-serif text-sm sm:text-lg font-semibold text-espresso-900 hover:text-gold-700 transition-colors line-clamp-1"
             >
               {product.name}
             </Link>
-            <p className="text-xs text-espresso-600 mt-0.5 line-clamp-1">
+            <p className="text-[11px] sm:text-xs text-espresso-600 mt-0.5 line-clamp-1">
               {product.plating} • Waterproof
             </p>
           </div>
 
-          <div className="mt-3 pt-3 border-t border-gold-200/60 flex items-center justify-between">
-            <div className="flex items-baseline gap-2">
-              <span className="text-lg font-bold text-espresso-900">₹{product.retailPrice}</span>
-              <span className="text-xs text-espresso-600 line-through">₹{product.mrp}</span>
+          <div className="mt-2.5 sm:mt-3 pt-2.5 sm:pt-3 border-t border-gold-200/60 flex items-center justify-between gap-1">
+            <div className="flex items-baseline gap-1.5 sm:gap-2">
+              <span className="text-base sm:text-lg font-bold text-espresso-900">₹{product.retailPrice}</span>
+              <span className="text-[11px] sm:text-xs text-espresso-600 line-through">₹{product.mrp}</span>
             </div>
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-rose-500">
+            <span className="hidden sm:inline text-[10px] font-semibold uppercase tracking-wider text-rose-500">
               Anti-Tarnish
             </span>
           </div>
