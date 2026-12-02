@@ -18,13 +18,28 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 
-const allowedOrigin = process.env.CLIENT_URL || 'http://localhost:5173';
+const allowedOrigin = process.env.CLIENT_URL || '*';
 app.use(
   cors({
-    origin: allowedOrigin === '*' ? true : allowedOrigin.split(',').map((s) => s.trim()),
+    origin(origin, callback) {
+      if (!origin || allowedOrigin === '*') {
+        return callback(null, true);
+      }
+      const list = allowedOrigin.split(',').map((s) => s.trim());
+      if (
+        list.includes(origin) ||
+        origin.endsWith('.vercel.app') ||
+        origin.endsWith('.onrender.com') ||
+        origin.startsWith('http://localhost:')
+      ) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
     credentials: true,
   })
 );
+app.options('*', cors());
 app.use(express.json({ limit: '6mb' }));
 
 app.get('/api/health', (_req, res) => {
