@@ -932,8 +932,9 @@ export default function AdminPage() {
                       <table className="w-full text-left text-xs">
                         <thead className="bg-ivory-200/80 uppercase text-espresso-700">
                           <tr>
-                            <th className="p-4">Order # &amp; Time</th>
-                            <th className="p-4">Customer</th>
+                            <th className="p-4">S.No</th>
+                            <th className="p-4">Customer Name</th>
+                            <th className="p-4">Order ID</th>
                             <th className="p-4">Delivery Address</th>
                             <th className="p-4">Ordered Jewelry</th>
                             <th className="p-4">Payment</th>
@@ -943,18 +944,15 @@ export default function AdminPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-gold-200/70">
-                          {dayOrders.map((order) => (
+                          {dayOrders.map((order, rowIdx) => {
+                            const shortOrderId =
+                              order.orderNumber?.length > 8
+                                ? `DT-${order.orderNumber.replace(/[^0-9]/g, '').slice(-4)}`
+                                : order.orderNumber;
+                            return (
                             <tr key={order._id} className="hover:bg-ivory-100/60 align-top">
-                              <td className="p-4 whitespace-nowrap">
-                                <p className="font-serif text-base font-bold text-espresso-900">
-                                  {order.orderNumber}
-                                </p>
-                                <p className="text-[11px] text-espresso-600">
-                                  {new Date(order.createdAt).toLocaleTimeString([], {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  })}
-                                </p>
+                              <td className="p-4 font-bold text-espresso-900 whitespace-nowrap">
+                                {rowIdx + 1}
                               </td>
 
                               <td className="p-4 min-w-[160px]">
@@ -963,6 +961,18 @@ export default function AdminPage() {
                                 </p>
                                 <p className="text-espresso-700">{order.shippingAddress?.phone}</p>
                                 <p className="text-espresso-600">{order.shippingAddress?.email}</p>
+                              </td>
+
+                              <td className="p-4 whitespace-nowrap">
+                                <p className="font-serif text-base font-bold text-espresso-900">
+                                  {shortOrderId}
+                                </p>
+                                <p className="text-[11px] text-espresso-600">
+                                  {new Date(order.createdAt).toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </p>
                               </td>
 
                               <td className="p-4 min-w-[200px] text-espresso-700">
@@ -1043,7 +1053,8 @@ export default function AdminPage() {
                                 </select>
                               </td>
                             </tr>
-                          ))}
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>

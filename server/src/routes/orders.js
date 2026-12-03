@@ -63,7 +63,7 @@ router.post('/', optionalAuth, async (req, res) => {
 
     const shippingFee = subtotal >= 999 ? 0 : 79;
     const totalAmount = subtotal + shippingFee;
-    const orderNumber = `DT-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+    const orderNumber = `DT-${Math.floor(1000 + Math.random() * 9000)}`;
 
     const order = await Order.create({
       orderNumber,
