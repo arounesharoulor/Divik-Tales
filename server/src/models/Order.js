@@ -57,6 +57,7 @@ const orderSchema = new mongoose.Schema(
       enum: ['Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'],
       default: 'Confirmed',
     },
+    cancelReason: { type: String, default: '' },
     returnRequest: { type: returnRequestSchema, default: null },
   },
   { timestamps: true }

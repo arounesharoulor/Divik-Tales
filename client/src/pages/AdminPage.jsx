@@ -431,9 +431,10 @@ export default function AdminPage() {
     return matchesStatus && matchesSearch;
   });
 
-  // Segregate orders by Order Date
+  // Segregate orders by Day + Date across every category
   const ordersByDate = filteredOrders.reduce((groups, order) => {
     const dateKey = new Date(order.createdAt).toLocaleDateString('en-IN', {
+      weekday: 'long',
       day: '2-digit',
       month: 'short',
       year: 'numeric',
@@ -890,31 +891,35 @@ export default function AdminPage() {
                 </div>
 
                 <div className="flex flex-wrap gap-1.5">
-                  {['All', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      onClick={() => setOrderStatusFilter(s)}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border ${
-                        orderStatusFilter === s
-                          ? 'bg-espresso-900 text-ivory-100 border-espresso-900'
-                          : 'bg-ivory-50 text-espresso-800 border-gold-200'
-                      }`}
-                    >
-                      {s}
-                    </button>
-                  ))}
+                  {['All', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map((s) => {
+                    const count =
+                      s === 'All' ? orders.length : orders.filter((o) => o.status === s).length;
+                    return (
+                      <button
+                        key={s}
+                        type="button"
+                        onClick={() => setOrderStatusFilter(s)}
+                        className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                          orderStatusFilter === s
+                            ? 'bg-espresso-900 text-ivory-100 border-espresso-900'
+                            : 'bg-ivory-50 text-espresso-800 border-gold-200 hover:border-gold-400'
+                        }`}
+                      >
+                        {s} ({count})
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {filteredOrders.length === 0 ? (
                 <p className="text-sm text-espresso-600 bg-ivory-50 p-10 rounded-3xl border border-gold-200 text-center">
-                  No matching orders found.
+                  No orders in “{orderStatusFilter}” yet.
                 </p>
               ) : (
                 Object.entries(ordersByDate).map(([dateLabel, dayOrders]) => (
-                  <div key={dateLabel} className="space-y-4">
-                    <div className="flex items-center justify-between px-4 py-2 rounded-2xl bg-ivory-200 border border-gold-300/70">
+                  <div key={dateLabel} className="space-y-3">
+                    <div className="flex items-center justify-between px-5 py-2.5 rounded-2xl bg-ivory-200 border border-gold-300/70">
                       <span className="font-serif text-lg font-bold text-espresso-900">
                         {dateLabel}
                       </span>
@@ -923,128 +928,125 @@ export default function AdminPage() {
                       </span>
                     </div>
 
-                    {dayOrders.map((order) => (
-                      <div
-                        key={order._id}
-                        className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 space-y-4 shadow-card hover:shadow-gold transition-shadow"
-                      >
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gold-200/70 pb-3">
-                          <div className="flex flex-wrap items-center gap-3">
-                            <span className="font-serif text-2xl font-bold text-espresso-900">
-                              {order.orderNumber}
-                            </span>
-                            <span
-                              className={`px-3 py-0.5 rounded-full text-[11px] font-bold border ${
-                                STATUS_COLORS[order.status] || 'bg-ivory-200 text-espresso-900'
-                              }`}
-                            >
-                              {order.status}
-                            </span>
-                            {order.returnRequest && (
-                              <span className="px-3 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-500 border border-rose-200">
-                                {order.returnRequest.type}: {order.returnRequest.reason}
-                              </span>
-                            )}
-                            <span className="text-xs text-espresso-600">
-                              {new Date(order.createdAt).toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}{' '}
-                              • {order.paymentMethod}
-                            </span>
-                          </div>
-
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-xl font-bold text-espresso-900 mr-2">
-                              ₹{order.totalAmount}
-                            </span>
-                            {['Shipped', 'Delivered', 'Cancelled'].map((quickStatus) => (
-                              <button
-                                key={quickStatus}
-                                type="button"
-                                onClick={() => handleOrderStatus(order._id, quickStatus)}
-                                className={`px-3 py-1 rounded-full text-[11px] font-bold border transition-colors ${
-                                  order.status === quickStatus
-                                    ? 'bg-espresso-900 text-ivory-100 border-espresso-900'
-                                    : 'bg-ivory-100 text-espresso-800 border-gold-300 hover:border-gold-500'
-                                }`}
-                              >
-                                {quickStatus}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                          <div className="bg-ivory-100 p-4 rounded-2xl border border-gold-200/60 space-y-1.5">
-                            <p className="font-bold text-gold-700 uppercase tracking-wider mb-1">
-                              Customer &amp; Delivery Address
-                            </p>
-                            <p><strong>Name:</strong> {order.shippingAddress?.fullName}</p>
-                            <p><strong>Phone:</strong> {order.shippingAddress?.phone}</p>
-                            <p><strong>Email:</strong> {order.shippingAddress?.email}</p>
-                            <p>
-                              <strong>Address:</strong> {order.shippingAddress?.street},{' '}
-                              {order.shippingAddress?.city}, {order.shippingAddress?.state} -{' '}
-                              {order.shippingAddress?.pincode}
-                            </p>
-                          </div>
-
-                          <div className="bg-ivory-100 p-4 rounded-2xl border border-gold-200/60 space-y-2">
-                            <p className="font-bold text-gold-700 uppercase tracking-wider mb-1">
-                              Ordered Jewelry ({order.items.length})
-                            </p>
-                            {order.items.map((item, idx) => (
-                              <div key={idx} className="flex items-center justify-between gap-2">
-                                <div className="flex items-center gap-2 min-w-0">
-                                  <SmartImage
-                                    src={item.image}
-                                    alt={item.name}
-                                    className="w-8 h-8 rounded-lg object-cover shrink-0"
-                                  />
-                                  <span className="truncate">
-                                    {item.name} × {item.quantity}
-                                  </span>
-                                </div>
-                                <span className="font-bold shrink-0">₹{item.lineTotal}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Automatic Return / Exchange Notice + Uploaded Photo inside Order */}
-                        {order.returnRequest && (
-                          <div className="p-4 rounded-2xl bg-rose-50/80 border border-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div className="flex items-center gap-3">
-                              <button
-                                type="button"
-                                onClick={() => setZoomPhoto(order.returnRequest.photoData)}
-                                className="w-16 h-16 rounded-xl overflow-hidden border border-rose-300 shrink-0"
-                              >
-                                <img
-                                  src={order.returnRequest.photoData}
-                                  alt="Return proof"
-                                  className="w-full h-full object-cover"
-                                />
-                              </button>
-                              <div className="text-xs space-y-1">
-                                <p className="font-bold text-rose-600">
-                                  {order.returnRequest.type} Requested — {order.returnRequest.reason} ({order.returnRequest.status})
+                    <div className="bg-ivory-50 border border-gold-200 rounded-3xl overflow-x-auto shadow-card">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-ivory-200/80 uppercase text-espresso-700">
+                          <tr>
+                            <th className="p-4">Order # &amp; Time</th>
+                            <th className="p-4">Customer</th>
+                            <th className="p-4">Delivery Address</th>
+                            <th className="p-4">Ordered Jewelry</th>
+                            <th className="p-4">Payment</th>
+                            <th className="p-4">Total (₹)</th>
+                            <th className="p-4">Status &amp; Reason</th>
+                            <th className="p-4 text-right">Update Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-gold-200/70">
+                          {dayOrders.map((order) => (
+                            <tr key={order._id} className="hover:bg-ivory-100/60 align-top">
+                              <td className="p-4 whitespace-nowrap">
+                                <p className="font-serif text-base font-bold text-espresso-900">
+                                  {order.orderNumber}
                                 </p>
-                                <p className="text-espresso-800">“{order.returnRequest.description}”</p>
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setTab('returns')}
-                              className="px-4 py-2 rounded-full bg-rose-500 text-white text-xs font-bold shrink-0"
-                            >
-                              Manage in Returns
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                                <p className="text-[11px] text-espresso-600">
+                                  {new Date(order.createdAt).toLocaleTimeString([], {
+                                    hour: '2-digit',
+                                    minute: '2-digit',
+                                  })}
+                                </p>
+                              </td>
+
+                              <td className="p-4 min-w-[160px]">
+                                <p className="font-bold text-espresso-900">
+                                  {order.shippingAddress?.fullName}
+                                </p>
+                                <p className="text-espresso-700">{order.shippingAddress?.phone}</p>
+                                <p className="text-espresso-600">{order.shippingAddress?.email}</p>
+                              </td>
+
+                              <td className="p-4 min-w-[200px] text-espresso-700">
+                                {order.shippingAddress?.street}, {order.shippingAddress?.city},{' '}
+                                {order.shippingAddress?.state} - {order.shippingAddress?.pincode}
+                              </td>
+
+                              <td className="p-4 min-w-[210px] space-y-1.5">
+                                {order.items.map((item, idx) => (
+                                  <div key={idx} className="flex items-center gap-2">
+                                    <SmartImage
+                                      src={item.image}
+                                      alt={item.name}
+                                      className="w-7 h-7 rounded-lg object-cover shrink-0 border border-gold-200"
+                                    />
+                                    <span className="text-espresso-900 font-medium">
+                                      {item.name} × {item.quantity} (₹{item.lineTotal})
+                                    </span>
+                                  </div>
+                                ))}
+                              </td>
+
+                              <td className="p-4 whitespace-nowrap font-semibold text-espresso-800">
+                                {order.paymentMethod}
+                              </td>
+
+                              <td className="p-4 whitespace-nowrap font-bold text-sm text-espresso-900">
+                                ₹{order.totalAmount}
+                              </td>
+
+                              <td className="p-4 min-w-[170px] space-y-1.5">
+                                <span
+                                  className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                                    STATUS_COLORS[order.status] || 'bg-ivory-200 text-espresso-900'
+                                  }`}
+                                >
+                                  {order.status}
+                                </span>
+                                {order.status === 'Cancelled' && order.cancelReason && (
+                                  <p className="text-[11px] text-rose-600">
+                                    Cancel: “{order.cancelReason}”
+                                  </p>
+                                )}
+                                {order.returnRequest && (
+                                  <div className="flex items-center gap-2 pt-1">
+                                    <button
+                                      type="button"
+                                      onClick={() => setZoomPhoto(order.returnRequest.photoData)}
+                                      className="w-9 h-9 rounded-lg overflow-hidden border border-rose-300 shrink-0"
+                                      title="View return photo"
+                                    >
+                                      <img
+                                        src={order.returnRequest.photoData}
+                                        alt="Return"
+                                        className="w-full h-full object-cover"
+                                      />
+                                    </button>
+                                    <span className="text-[11px] font-semibold text-rose-600">
+                                      {order.returnRequest.type}: {order.returnRequest.reason}
+                                    </span>
+                                  </div>
+                                )}
+                              </td>
+
+                              <td className="p-4 text-right whitespace-nowrap">
+                                <select
+                                  value={order.status}
+                                  onChange={(e) => handleOrderStatus(order._id, e.target.value)}
+                                  className="px-3 py-1.5 rounded-full bg-ivory-100 border border-gold-300 text-xs font-semibold text-espresso-900"
+                                >
+                                  {['Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map(
+                                    (s) => (
+                                      <option key={s} value={s}>
+                                        {s}
+                                      </option>
+                                    )
+                                  )}
+                                </select>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 ))
               )}

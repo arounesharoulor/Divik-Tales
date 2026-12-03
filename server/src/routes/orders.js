@@ -174,6 +174,38 @@ router.get('/mine', protect, async (req, res) => {
   }
 });
 
+// POST /api/orders/:id/cancel (customer)
+router.post('/:id/cancel', protect, async (req, res) => {
+  try {
+    const { reason } = req.body;
+    if (!reason || reason.trim().length < 3) {
+      return res.status(400).json({ message: 'Please provide a cancellation reason.' });
+    }
+    const order = await Order.findById(req.params.id);
+    if (!order) return res.status(404).json({ message: 'Order not found' });
+    if (order.user && String(order.user) !== String(req.user._id)) {
+      return res.status(403).json({ message: 'Not authorized to cancel this order' });
+    }
+    if (order.status === 'Delivered' || order.status === 'Cancelled') {
+      return res.status(400).json({ message: `Cannot cancel an order that is already ${order.status}.` });
+    }
+
+    order.status = 'Cancelled';
+    order.cancelReason = reason.trim();
+    await order.save();
+
+    await Promise.all(
+      order.items.map((item) =>
+        Product.findByIdAndUpdate(item.product, { $inc: { stock: item.quantity } })
+      )
+    );
+
+    res.json(order);
+  } catch (err) {
+    res.status(500).json({ message: 'Failed to cancel order', error: err.message });
+  }
+});
+
 // GET /api/orders (admin)
 router.get('/', protect, adminOnly, async (_req, res) => {
   try {
