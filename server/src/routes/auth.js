@@ -5,9 +5,10 @@ import Order from '../models/Order.js';
 import { protect, adminOnly } from '../middleware/auth.js';
 
 const router = express.Router();
+const JWT_SECRET = process.env.JWT_SECRET || 'divik_tales_everyday_elegance_secret_2026';
 
 function signToken(id) {
-  return jwt.sign({ id }, process.env.JWT_SECRET, { expiresIn: '14d' });
+  return jwt.sign({ id }, JWT_SECRET, { expiresIn: '14d' });
 }
 
 function sanitizeUser(user) {
