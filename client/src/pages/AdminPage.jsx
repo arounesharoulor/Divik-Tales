@@ -336,8 +336,57 @@ export default function AdminPage() {
 
   const returnOrders = orders.filter((o) => o.returnRequest);
   const pendingReturns = returnOrders.filter((o) => o.returnRequest?.status === 'Pending Review').length;
-  const totalRevenue = orders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
+  const validOrders = orders.filter(
+    (o) => o.status !== 'Cancelled' && o.returnRequest?.status !== 'Approved'
+  );
+  const totalRevenue = validOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+  const totalPiecesOrdered = validOrders.reduce(
+    (sum, o) => sum + (o.items || []).reduce((s, it) => s + Number(it.quantity || 0), 0),
+    0
+  );
   const lowStockProducts = products.filter((p) => (p.stock ?? 0) <= 10);
+
+  // Weekly (last 7 days) & Monthly (last 30 days) Pieces & Revenue
+  const now = new Date();
+  const sevenDaysAgo = new Date(now);
+  sevenDaysAgo.setDate(now.getDate() - 6);
+  sevenDaysAgo.setHours(0, 0, 0, 0);
+
+  const thirtyDaysAgo = new Date(now);
+  thirtyDaysAgo.setDate(now.getDate() - 29);
+  thirtyDaysAgo.setHours(0, 0, 0, 0);
+
+  const weeklyOrders = validOrders.filter((o) => new Date(o.createdAt) >= sevenDaysAgo);
+  const monthlyOrders = validOrders.filter((o) => new Date(o.createdAt) >= thirtyDaysAgo);
+
+  const weeklyPieces = weeklyOrders.reduce(
+    (sum, o) => sum + (o.items || []).reduce((s, it) => s + Number(it.quantity || 0), 0),
+    0
+  );
+  const weeklyRevenue = weeklyOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+
+  const monthlyPieces = monthlyOrders.reduce(
+    (sum, o) => sum + (o.items || []).reduce((s, it) => s + Number(it.quantity || 0), 0),
+    0
+  );
+  const monthlyRevenue = monthlyOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+
+  // 7-day daily chart data
+  const last7DaysChart = [...Array(7)].map((_, idx) => {
+    const d = new Date(sevenDaysAgo);
+    d.setDate(sevenDaysAgo.getDate() + idx);
+    const label = d.toLocaleDateString('en-IN', { weekday: 'short' });
+    const dayOrders = weeklyOrders.filter(
+      (o) => new Date(o.createdAt).toDateString() === d.toDateString()
+    );
+    const pieces = dayOrders.reduce(
+      (sum, o) => sum + (o.items || []).reduce((s, it) => s + Number(it.quantity || 0), 0),
+      0
+    );
+    const revenue = dayOrders.reduce((sum, o) => sum + Number(o.totalAmount || 0), 0);
+    return { label, pieces, revenue };
+  });
+  const maxDayPieces = Math.max(1, ...last7DaysChart.map((d) => d.pieces));
 
   // Analytics: Category Breakdown
   const categoryStats = CATEGORIES.map((cat) => {
@@ -603,6 +652,70 @@ export default function AdminPage() {
                 ))}
               </div>
 
+              {/* Weekly & Monthly Order Volume + Revenue Chart */}
+              <div className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 shadow-card space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-gold-700 font-semibold flex items-center gap-1.5">
+                      <BarChart3 className="w-3.5 h-3.5" /> Sales &amp; Piece Volume Analytics
+                    </p>
+                    <h2 className="font-serif text-2xl font-bold text-espresso-900">
+                      Weekly &amp; Monthly Pieces Ordered
+                    </h2>
+                    <p className="text-xs text-espresso-600 mt-0.5">
+                      Net revenue &amp; pieces ordered (excludes Cancelled &amp; Approved-Return orders). Stock decreases automatically per order.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-3 text-xs">
+                    <div className="px-4 py-2.5 rounded-2xl bg-ivory-100 border border-gold-200">
+                      <p className="text-[10px] uppercase text-espresso-600 font-semibold">Weekly (7 Days)</p>
+                      <p className="font-bold text-espresso-900">
+                        {weeklyPieces} pcs • <span className="text-gold-700">₹{weeklyRevenue.toLocaleString()}</span>
+                      </p>
+                    </div>
+                    <div className="px-4 py-2.5 rounded-2xl bg-ivory-100 border border-gold-200">
+                      <p className="text-[10px] uppercase text-espresso-600 font-semibold">Monthly (30 Days)</p>
+                      <p className="font-bold text-espresso-900">
+                        {monthlyPieces} pcs • <span className="text-gold-700">₹{monthlyRevenue.toLocaleString()}</span>
+                      </p>
+                    </div>
+                    <div className="px-4 py-2.5 rounded-2xl bg-ivory-100 border border-gold-200">
+                      <p className="text-[10px] uppercase text-espresso-600 font-semibold">All-Time Net</p>
+                      <p className="font-bold text-espresso-900">
+                        {totalPiecesOrdered} pcs • <span className="text-gold-700">₹{totalRevenue.toLocaleString()}</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 7-Day Vertical Bar Chart */}
+                <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-40 pt-4 px-2 bg-ivory-100/70 rounded-2xl border border-gold-200/70 pb-3">
+                  {last7DaysChart.map((d) => {
+                    const heightPct = d.pieces === 0 ? 6 : Math.max(14, Math.round((d.pieces / maxDayPieces) * 100));
+                    return (
+                      <div key={d.label} className="flex flex-col items-center justify-end h-full gap-1.5">
+                        <span className="text-[10px] font-bold text-espresso-900">
+                          {d.pieces > 0 ? `${d.pieces}p` : '0'}
+                        </span>
+                        <div className="w-full max-w-[36px] flex-1 flex items-end">
+                          <div
+                            className={`w-full rounded-t-xl transition-all duration-500 ${
+                              d.pieces > 0
+                                ? 'bg-gradient-to-t from-espresso-900 via-gold-600 to-gold-400'
+                                : 'bg-ivory-300/60'
+                            }`}
+                            style={{ height: `${heightPct}%` }}
+                            title={`${d.label}: ${d.pieces} pcs • ₹${d.revenue}`}
+                          />
+                        </div>
+                        <span className="text-[10px] font-semibold text-espresso-700">{d.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Product & Order Analytics Charts */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 {/* Category Inventory Bar Chart */}
@@ -615,6 +728,9 @@ export default function AdminPage() {
                       <h2 className="font-serif text-2xl font-bold text-espresso-900">
                         Stock &amp; Products by Category
                       </h2>
+                      <p className="text-xs text-espresso-600 mt-0.5">
+                        Live remaining pieces per category; decreases automatically when customers order.
+                      </p>
                     </div>
                   </div>
                   <div className="space-y-3 pt-2">
