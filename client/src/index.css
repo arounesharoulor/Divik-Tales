@@ -5,11 +5,13 @@
 @layer base {
   html {
     scroll-behavior: smooth;
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-variant-numeric: lining-nums tabular-nums;
   }
 
-  h1, h2, h3, h4, .font-display {
-    font-family: 'Cormorant Garamond', Georgia, serif;
+  h1, h2, h3, h4, .font-display, .font-serif {
+    font-family: 'Cormorant Garamond', 'Cinzel', Georgia, serif;
+    font-variant-numeric: lining-nums tabular-nums;
   }
 }
 

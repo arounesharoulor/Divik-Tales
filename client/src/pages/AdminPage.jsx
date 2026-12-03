@@ -20,6 +20,8 @@ import {
   Menu,
   RefreshCw,
   AlertTriangle,
+  BarChart3,
+  PieChart,
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { useStore } from '../context/StoreContext';
@@ -337,6 +339,38 @@ export default function AdminPage() {
   const totalRevenue = orders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
   const lowStockProducts = products.filter((p) => (p.stock ?? 0) <= 10);
 
+  // Analytics: Category Breakdown
+  const categoryStats = CATEGORIES.map((cat) => {
+    const items = products.filter((p) => p.category === cat);
+    const totalStock = items.reduce((s, p) => s + (p.stock ?? 0), 0);
+    return { name: cat, count: items.length, totalStock };
+  });
+  const maxCatStock = Math.max(1, ...categoryStats.map((c) => c.totalStock));
+
+  // Analytics: Order Status Breakdown
+  const orderStatusCounts = ['Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map(
+    (status) => ({
+      status,
+      count: orders.filter((o) => o.status === status).length,
+    })
+  );
+
+  // Analytics: Top Ordered Products
+  const productSalesMap = new Map();
+  orders.forEach((o) => {
+    if (o.status === 'Cancelled') return;
+    (o.items || []).forEach((item) => {
+      const prev = productSalesMap.get(item.name) || { name: item.name, qty: 0, revenue: 0 };
+      prev.qty += item.quantity || 1;
+      prev.revenue += item.lineTotal || 0;
+      productSalesMap.set(item.name, prev);
+    });
+  });
+  const topSellingProducts = Array.from(productSalesMap.values())
+    .sort((a, b) => b.revenue - a.revenue)
+    .slice(0, 5);
+  const maxProductRev = Math.max(1, ...topSellingProducts.map((p) => p.revenue));
+
   const filteredOrders = orders.filter((o) => {
     const matchesStatus = orderStatusFilter === 'All' || o.status === orderStatusFilter;
     const term = orderSearch.trim().toLowerCase();
@@ -567,6 +601,104 @@ export default function AdminPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* Product & Order Analytics Charts */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Category Inventory Bar Chart */}
+                <div className="lg:col-span-7 bg-ivory-50 border border-gold-200 rounded-3xl p-6 shadow-card space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.2em] text-gold-700 font-semibold flex items-center gap-1.5">
+                        <BarChart3 className="w-3.5 h-3.5" /> Inventory Analytics
+                      </p>
+                      <h2 className="font-serif text-2xl font-bold text-espresso-900">
+                        Stock &amp; Products by Category
+                      </h2>
+                    </div>
+                  </div>
+                  <div className="space-y-3 pt-2">
+                    {categoryStats.map((cat) => {
+                      const pct = Math.round((cat.totalStock / maxCatStock) * 100);
+                      return (
+                        <div key={cat.name} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-semibold text-espresso-900">
+                              {cat.name}{' '}
+                              <span className="text-espresso-600 font-normal">
+                                ({cat.count} {cat.count === 1 ? 'design' : 'designs'})
+                              </span>
+                            </span>
+                            <span className="font-bold text-gold-700">{cat.totalStock} pcs</span>
+                          </div>
+                          <div className="w-full h-2.5 bg-ivory-200 rounded-full overflow-hidden">
+                            <div
+                              className="h-full rounded-full bg-gradient-to-r from-gold-500 via-gold-400 to-rose-300 transition-all duration-700"
+                              style={{ width: `${Math.max(4, pct)}%` }}
+                            />
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Order Status & Top Selling Products */}
+                <div className="lg:col-span-5 space-y-6">
+                  <div className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 shadow-card space-y-4">
+                    <p className="text-[11px] uppercase tracking-[0.2em] text-rose-500 font-semibold flex items-center gap-1.5">
+                      <PieChart className="w-3.5 h-3.5" /> Fulfillment Breakdown
+                    </p>
+                    <h2 className="font-serif text-2xl font-bold text-espresso-900">
+                      Orders by Status
+                    </h2>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      {orderStatusCounts.map(({ status, count }) => (
+                        <div
+                          key={status}
+                          className="p-3 rounded-2xl bg-ivory-100 border border-gold-200/70 text-center"
+                        >
+                          <p className="font-serif text-2xl font-bold text-espresso-900">{count}</p>
+                          <p className="text-[11px] font-semibold text-espresso-600">{status}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 shadow-card space-y-4">
+                    <h2 className="font-serif text-2xl font-bold text-espresso-900">
+                      Top Selling Jewelry
+                    </h2>
+                    {topSellingProducts.length === 0 ? (
+                      <p className="text-xs text-espresso-600 py-4 text-center">
+                        Sales analytics will appear once orders are placed.
+                      </p>
+                    ) : (
+                      <div className="space-y-3">
+                        {topSellingProducts.map((item) => (
+                          <div key={item.name} className="space-y-1">
+                            <div className="flex justify-between text-xs">
+                              <span className="font-semibold text-espresso-900 truncate pr-2">
+                                {item.name} ({item.qty} sold)
+                              </span>
+                              <span className="font-bold text-gold-700 shrink-0">
+                                ₹{item.revenue}
+                              </span>
+                            </div>
+                            <div className="w-full h-2 bg-ivory-200 rounded-full overflow-hidden">
+                              <div
+                                className="h-full rounded-full bg-espresso-900"
+                                style={{
+                                  width: `${Math.round((item.revenue / maxProductRev) * 100)}%`,
+                                }}
+                              />
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
