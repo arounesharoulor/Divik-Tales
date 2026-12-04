@@ -14,6 +14,7 @@ import {
   Truck,
   ChevronDown,
   Award,
+  Zap,
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { useStore } from '../context/StoreContext';
@@ -42,7 +43,7 @@ const ACCORDION_ITEMS = [
 export default function ProductDetailPage() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const { addToCart, toggleWishlist, isWishlisted, user, showToast } = useStore();
+  const { addToCart, setCartOpen, toggleWishlist, isWishlisted, user, showToast } = useStore();
 
   const [product, setProduct] = useState(null);
   const [related, setRelated] = useState([]);
@@ -265,51 +266,68 @@ export default function ProductDetailPage() {
           </div>
 
           {/* Quantity & Actions */}
-          <div className="flex flex-wrap items-center gap-4 pt-2">
-            <div className="inline-flex items-center border border-gold-300 rounded-full bg-ivory-50 px-2 py-1.5 shadow-sm">
+          <div className="space-y-3 pt-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex items-center border border-gold-300 rounded-full bg-ivory-50 px-2 py-1.5 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                  className="p-2 text-espresso-800 hover:text-gold-700 transition-colors"
+                >
+                  <Minus className="w-4 h-4" />
+                </button>
+                <span className="px-4 text-sm font-bold">{qty}</span>
+                <button
+                  type="button"
+                  onClick={() => setQty((q) => q + 1)}
+                  className="p-2 text-espresso-800 hover:text-gold-700 transition-colors"
+                >
+                  <Plus className="w-4 h-4" />
+                </button>
+              </div>
+
               <button
                 type="button"
-                onClick={() => setQty((q) => Math.max(1, q - 1))}
-                className="p-2 text-espresso-800 hover:text-gold-700 transition-colors"
+                disabled={outOfStock}
+                onClick={() => !outOfStock && addToCart(product, qty)}
+                className={`flex-1 py-4 px-6 rounded-full text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all duration-300 ${
+                  outOfStock
+                    ? 'bg-rose-100 text-rose-500 border border-rose-300 cursor-not-allowed'
+                    : 'bg-espresso-900 hover:bg-gold-600 text-ivory-100 shadow-gold hover:-translate-y-0.5'
+                }`}
               >
-                <Minus className="w-4 h-4" />
+                <ShoppingBag className="w-4 h-4" />
+                {outOfStock ? 'Currently Out of Stock' : `Add to Bag — ₹${unitPrice * qty}`}
               </button>
-              <span className="px-4 text-sm font-bold">{qty}</span>
+
               <button
                 type="button"
-                onClick={() => setQty((q) => q + 1)}
-                className="p-2 text-espresso-800 hover:text-gold-700 transition-colors"
+                onClick={() => toggleWishlist(product)}
+                className={`p-4 rounded-full border transition-all duration-300 hover:scale-105 ${
+                  wished
+                    ? 'bg-rose-400 text-white border-rose-400'
+                    : 'bg-ivory-50 text-espresso-800 border-gold-300 hover:bg-rose-100'
+                }`}
+                aria-label="Wishlist"
               >
-                <Plus className="w-4 h-4" />
+                <Heart className={`w-5 h-5 ${wished ? 'fill-current' : ''}`} />
               </button>
             </div>
 
-            <button
-              type="button"
-              disabled={outOfStock}
-              onClick={() => !outOfStock && addToCart(product, qty)}
-              className={`flex-1 py-4 px-7 rounded-full text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 transition-all duration-300 ${
-                outOfStock
-                  ? 'bg-rose-100 text-rose-500 border border-rose-300 cursor-not-allowed'
-                  : 'bg-espresso-900 hover:bg-gold-600 text-ivory-100 shadow-gold hover:-translate-y-0.5'
-              }`}
-            >
-              <ShoppingBag className="w-4 h-4" />
-              {outOfStock ? 'Currently Out of Stock' : `Add to Bag — ₹${unitPrice * qty}`}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => toggleWishlist(product)}
-              className={`p-4 rounded-full border transition-all duration-300 hover:scale-105 ${
-                wished
-                  ? 'bg-rose-400 text-white border-rose-400'
-                  : 'bg-ivory-50 text-espresso-800 border-gold-300 hover:bg-rose-100'
-              }`}
-              aria-label="Wishlist"
-            >
-              <Heart className={`w-5 h-5 ${wished ? 'fill-current' : ''}`} />
-            </button>
+            {!outOfStock && (
+              <button
+                type="button"
+                onClick={() => {
+                  addToCart(product, qty, false);
+                  setCartOpen(false);
+                  navigate('/checkout');
+                }}
+                className="w-full py-4 px-7 rounded-full bg-gradient-to-r from-gold-500 via-gold-400 to-gold-600 hover:from-gold-600 hover:to-gold-500 text-espresso-900 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-gold hover:-translate-y-0.5 transition-all duration-300"
+              >
+                <Zap className="w-4 h-4" />
+                Buy Now — ₹{unitPrice * qty}
+              </button>
+            )}
           </div>
 
           {/* 4-Pillar Trust Grid */}

@@ -52,7 +52,7 @@ export function StoreProvider({ children }) {
     setTimeout(() => setToast(null), 2800);
   };
 
-  const addToCart = (product, qty = 1) => {
+  const addToCart = (product, qty = 1, openDrawer = true) => {
     const addQty = Math.max(1, qty);
     setCart((prev) => {
       const existing = prev.find((item) => item.product._id === product._id);
@@ -65,8 +65,10 @@ export function StoreProvider({ children }) {
       }
       return [...prev, { product, quantity: addQty }];
     });
-    setCartOpen(true);
-    showToast(`Added "${product.name}" to your bag`);
+    if (openDrawer) {
+      setCartOpen(true);
+      showToast(`Added "${product.name}" to your bag`);
+    }
   };
 
   const updateCartQty = (productId, nextQty) => {
