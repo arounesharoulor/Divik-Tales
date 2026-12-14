@@ -597,8 +597,8 @@ export default function AdminPage() {
         </header>
 
         <main className="flex-1 p-4 sm:p-8 space-y-8">
-          {/* Automatic Low Stock / Out of Stock Intimation Banner */}
-          {lowStockProducts.length > 0 && (
+          {/* Automatic Low Stock / Out of Stock Intimation Banner (Dashboard & Catalog only) */}
+          {(tab === 'overview' || tab === 'catalog') && lowStockProducts.length > 0 && (
             <div className="rounded-3xl bg-rose-50 border border-rose-300 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-card">
               <div className="flex items-start gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-rose-100 text-rose-500 flex items-center justify-center shrink-0">
