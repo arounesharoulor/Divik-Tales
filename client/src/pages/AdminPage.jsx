@@ -292,7 +292,7 @@ export default function AdminPage() {
               alt="Divik Tales"
               className="w-16 h-16 rounded-full mx-auto mb-3 border-2 border-gold-400 object-cover shadow-gold"
             />
-            <h1 className="font-serif text-3xl font-bold text-espresso-900">Studio Admin</h1>
+            <h1 className="font-sans tracking-tight text-3xl font-bold text-espresso-900">Studio Admin</h1>
             <p className="text-xs text-espresso-600 mt-1">
               Restricted to the single Divik Tales administrator.
             </p>
@@ -527,7 +527,7 @@ export default function AdminPage() {
           <p className="text-[10px] uppercase tracking-wider text-gold-300 font-semibold">
             Signed in as
           </p>
-          <p className="font-serif text-base font-bold text-ivory-50 truncate">{user.name}</p>
+          <p className="font-sans tracking-tight text-base font-bold text-ivory-50 truncate">{user.name}</p>
           <p className="text-[11px] text-ivory-300 truncate">{user.email}</p>
         </div>
 
@@ -579,7 +579,7 @@ export default function AdminPage() {
               <p className="text-[11px] uppercase tracking-[0.2em] text-gold-700 font-semibold flex items-center gap-1">
                 <Sparkles className="w-3 h-3" /> Divik Tales Management
               </p>
-              <h1 className="font-serif text-2xl sm:text-3xl font-bold text-espresso-900">
+              <h1 className="font-sans tracking-tight text-2xl sm:text-3xl font-bold text-espresso-900">
                 {activeNav.label}
               </h1>
             </div>
@@ -604,7 +604,7 @@ export default function AdminPage() {
                   <AlertTriangle className="w-5 h-5" />
                 </div>
                 <div>
-                  <p className="font-serif text-lg font-bold text-espresso-900">
+                  <p className="font-sans tracking-tight text-lg font-bold text-espresso-900">
                     Low Stock Alert ({lowStockProducts.length}{' '}
                     {lowStockProducts.length === 1 ? 'item' : 'items'} need attention)
                   </p>
@@ -647,7 +647,7 @@ export default function AdminPage() {
                     </div>
                     <div>
                       <p className="text-[11px] uppercase tracking-wider text-espresso-600 font-semibold">{label}</p>
-                      <p className="font-serif text-2xl font-bold text-espresso-900">{value}</p>
+                      <p className="font-sans tracking-tight text-2xl font-bold text-espresso-900">{value}</p>
                     </div>
                   </div>
                 ))}
@@ -660,7 +660,7 @@ export default function AdminPage() {
                     <p className="text-[11px] uppercase tracking-[0.2em] text-gold-700 font-semibold flex items-center gap-1.5">
                       <BarChart3 className="w-3.5 h-3.5" /> Sales &amp; Piece Volume Analytics
                     </p>
-                    <h2 className="font-serif text-2xl font-bold text-espresso-900">
+                    <h2 className="font-sans tracking-tight text-2xl font-bold text-espresso-900">
                       Weekly &amp; Monthly Pieces Ordered
                     </h2>
                     <p className="text-xs text-espresso-600 mt-0.5">
@@ -726,7 +726,7 @@ export default function AdminPage() {
                       <p className="text-[11px] uppercase tracking-[0.2em] text-gold-700 font-semibold flex items-center gap-1.5">
                         <BarChart3 className="w-3.5 h-3.5" /> Inventory Analytics
                       </p>
-                      <h2 className="font-serif text-2xl font-bold text-espresso-900">
+                      <h2 className="font-sans tracking-tight text-2xl font-bold text-espresso-900">
                         Stock &amp; Products by Category
                       </h2>
                       <p className="text-xs text-espresso-600 mt-0.5">
@@ -766,7 +766,7 @@ export default function AdminPage() {
                     <p className="text-[11px] uppercase tracking-[0.2em] text-rose-500 font-semibold flex items-center gap-1.5">
                       <PieChart className="w-3.5 h-3.5" /> Fulfillment Breakdown
                     </p>
-                    <h2 className="font-serif text-2xl font-bold text-espresso-900">
+                    <h2 className="font-sans tracking-tight text-2xl font-bold text-espresso-900">
                       Orders by Status
                     </h2>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -775,7 +775,7 @@ export default function AdminPage() {
                           key={status}
                           className="p-3 rounded-2xl bg-ivory-100 border border-gold-200/70 text-center"
                         >
-                          <p className="font-serif text-2xl font-bold text-espresso-900">{count}</p>
+                          <p className="font-sans tracking-tight text-2xl font-bold text-espresso-900">{count}</p>
                           <p className="text-[11px] font-semibold text-espresso-600">{status}</p>
                         </div>
                       ))}
@@ -783,7 +783,7 @@ export default function AdminPage() {
                   </div>
 
                   <div className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 shadow-card space-y-4">
-                    <h2 className="font-serif text-2xl font-bold text-espresso-900">
+                    <h2 className="font-sans tracking-tight text-2xl font-bold text-espresso-900">
                       Top Selling Jewelry
                     </h2>
                     {topSellingProducts.length === 0 ? (
@@ -821,7 +821,7 @@ export default function AdminPage() {
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 shadow-card space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="font-serif text-2xl font-bold text-espresso-900">Recent Orders</h2>
+                    <h2 className="font-sans tracking-tight text-2xl font-bold text-espresso-900">Recent Orders</h2>
                     <button
                       type="button"
                       onClick={() => setTab('orders')}
@@ -849,7 +849,7 @@ export default function AdminPage() {
 
                 <div className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 shadow-card space-y-4">
                   <div className="flex items-center justify-between">
-                    <h2 className="font-serif text-2xl font-bold text-espresso-900">Quick Actions</h2>
+                    <h2 className="font-sans tracking-tight text-2xl font-bold text-espresso-900">Quick Actions</h2>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <button
@@ -858,7 +858,7 @@ export default function AdminPage() {
                       className="p-4 rounded-2xl bg-espresso-900 hover:bg-gold-600 text-ivory-100 text-left transition-colors"
                     >
                       <PlusCircle className="w-5 h-5 text-gold-300 mb-2" />
-                      <p className="font-serif text-lg font-bold">Add Jewelry</p>
+                      <p className="font-sans tracking-tight text-lg font-bold">Add Jewelry</p>
                       <p className="text-[11px] text-ivory-300">Upload photos directly from device</p>
                     </button>
                     <button
@@ -867,7 +867,7 @@ export default function AdminPage() {
                       className="p-4 rounded-2xl bg-ivory-200 hover:bg-rose-100 border border-gold-300 text-espresso-900 text-left transition-colors"
                     >
                       <RotateCcw className="w-5 h-5 text-rose-500 mb-2" />
-                      <p className="font-serif text-lg font-bold">Inspect Returns</p>
+                      <p className="font-sans tracking-tight text-lg font-bold">Inspect Returns</p>
                       <p className="text-[11px] text-espresso-600">{pendingReturns} pending photo review</p>
                     </button>
                   </div>
@@ -920,7 +920,7 @@ export default function AdminPage() {
                 Object.entries(ordersByDate).map(([dateLabel, dayOrders]) => (
                   <div key={dateLabel} className="space-y-3">
                     <div className="flex items-center justify-between px-5 py-2.5 rounded-2xl bg-ivory-200 border border-gold-300/70">
-                      <span className="font-serif text-lg font-bold text-espresso-900">
+                      <span className="font-sans tracking-tight text-lg font-bold text-espresso-900">
                         {dateLabel}
                       </span>
                       <span className="text-xs font-bold text-gold-700">
@@ -964,7 +964,7 @@ export default function AdminPage() {
                               </td>
 
                               <td className="p-4 whitespace-nowrap">
-                                <p className="font-serif text-base font-bold text-espresso-900">
+                                <p className="font-sans tracking-tight text-base font-bold text-espresso-900">
                                   {shortOrderId}
                                 </p>
                                 <p className="text-[11px] text-espresso-600">
@@ -1096,7 +1096,7 @@ export default function AdminPage() {
 
                     <div className="md:col-span-6 space-y-2 text-sm">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-serif text-2xl font-bold text-espresso-900">
+                        <span className="font-sans tracking-tight text-2xl font-bold text-espresso-900">
                           {order.orderNumber}
                         </span>
                         <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-500">
@@ -1143,7 +1143,7 @@ export default function AdminPage() {
               className="bg-ivory-50 border border-gold-300 rounded-3xl p-6 sm:p-8 shadow-gold space-y-6 max-w-4xl"
             >
               <div>
-                <h2 className="font-serif text-3xl font-bold text-espresso-900">
+                <h2 className="font-sans tracking-tight text-3xl font-bold text-espresso-900">
                   Add New Jewelry Piece
                 </h2>
                 <p className="text-xs text-espresso-600 mt-1">
@@ -1478,7 +1478,7 @@ export default function AdminPage() {
                     className="bg-ivory-50 border border-gold-200 rounded-2xl p-5 flex items-center justify-between gap-4 shadow-card"
                   >
                     <div>
-                      <p className="font-serif text-lg font-bold text-espresso-900">
+                      <p className="font-sans tracking-tight text-lg font-bold text-espresso-900">
                         {r.customerName}{' '}
                         <span className="text-xs font-sans text-gold-700 ml-2">
                           ★ {r.rating}/5 on {r.productName}
