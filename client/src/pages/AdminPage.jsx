@@ -420,16 +420,18 @@ export default function AdminPage() {
     .slice(0, 5);
   const maxProductRev = Math.max(1, ...topSellingProducts.map((p) => p.revenue));
 
-  const filteredOrders = orders.filter((o) => {
-    const matchesStatus = orderStatusFilter === 'All' || o.status === orderStatusFilter;
-    const term = orderSearch.trim().toLowerCase();
-    const matchesSearch =
-      !term ||
-      o.orderNumber?.toLowerCase().includes(term) ||
-      o.shippingAddress?.fullName?.toLowerCase().includes(term) ||
-      o.shippingAddress?.phone?.includes(term);
-    return matchesStatus && matchesSearch;
-  });
+  const filteredOrders = orders
+    .filter((o) => {
+      const matchesStatus = orderStatusFilter === 'All' || o.status === orderStatusFilter;
+      const term = orderSearch.trim().toLowerCase();
+      const matchesSearch =
+        !term ||
+        o.orderNumber?.toLowerCase().includes(term) ||
+        o.shippingAddress?.fullName?.toLowerCase().includes(term) ||
+        o.shippingAddress?.phone?.includes(term);
+      return matchesStatus && matchesSearch;
+    })
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
   // Segregate orders by Day + Date across every category
   const ordersByDate = filteredOrders.reduce((groups, order) => {
@@ -917,149 +919,158 @@ export default function AdminPage() {
                   No orders in “{orderStatusFilter}” yet.
                 </p>
               ) : (
-                Object.entries(ordersByDate).map(([dateLabel, dayOrders]) => (
-                  <div key={dateLabel} className="space-y-3">
-                    <div className="flex items-center justify-between px-5 py-2.5 rounded-2xl bg-ivory-200 border border-gold-300/70">
-                      <span className="font-sans tracking-tight text-lg font-bold text-espresso-900">
-                        {dateLabel}
-                      </span>
-                      <span className="text-xs font-bold text-gold-700">
-                        {dayOrders.length} {dayOrders.length === 1 ? 'Order' : 'Orders'}
-                      </span>
-                    </div>
-
-                    <div className="bg-ivory-50 border border-gold-200 rounded-3xl overflow-x-auto shadow-card">
-                      <table className="w-full text-left text-xs">
-                        <thead className="bg-ivory-200/80 uppercase text-espresso-700">
-                          <tr>
-                            <th className="p-4">S.No</th>
-                            <th className="p-4">Customer Name</th>
-                            <th className="p-4">Order ID</th>
-                            <th className="p-4">Delivery Address</th>
-                            <th className="p-4">Ordered Jewelry</th>
-                            <th className="p-4">Payment</th>
-                            <th className="p-4">Total (₹)</th>
-                            <th className="p-4">Status &amp; Reason</th>
-                            <th className="p-4 text-right">Update Status</th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-gold-200/70">
-                          {dayOrders.map((order, rowIdx) => {
+                <div className="bg-ivory-50 border border-gold-200 rounded-3xl overflow-x-auto shadow-card">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-ivory-200/90 uppercase text-espresso-700">
+                      <tr>
+                        <th className="p-3">S.No</th>
+                        <th className="p-3">Customer Name</th>
+                        <th className="p-3">Order ID</th>
+                        <th className="p-3">Delivery Address</th>
+                        <th className="p-3">Ordered Jewelry</th>
+                        <th className="p-3">Payment</th>
+                        <th className="p-3">Total (₹)</th>
+                        <th className="p-3">Status &amp; Reason</th>
+                        <th className="p-3 text-right">Update Status</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gold-200/70">
+                      {(() => {
+                        let serial = 0;
+                        return Object.entries(ordersByDate).map(([dateLabel, dayOrders]) => [
+                          <tr key={`date-${dateLabel}`} className="bg-ivory-200/60">
+                            <td colSpan={9} className="px-4 py-2.5">
+                              <div className="flex items-center justify-between">
+                                <span className="font-sans tracking-tight text-sm font-bold text-espresso-900">
+                                  {dateLabel}
+                                </span>
+                                <span className="text-xs font-bold text-gold-700">
+                                  {dayOrders.length} {dayOrders.length === 1 ? 'Order' : 'Orders'}
+                                </span>
+                              </div>
+                            </td>
+                          </tr>,
+                          ...dayOrders.map((order) => {
+                            serial += 1;
                             const shortOrderId =
                               order.orderNumber?.length > 8
                                 ? `DT-${order.orderNumber.replace(/[^0-9]/g, '').slice(-4)}`
                                 : order.orderNumber;
                             return (
-                            <tr key={order._id} className="hover:bg-ivory-100/60 align-top">
-                              <td className="p-4 font-bold text-espresso-900 whitespace-nowrap">
-                                {rowIdx + 1}
-                              </td>
+                              <tr key={order._id} className="hover:bg-ivory-100/60 align-top">
+                                <td className="p-3 font-bold text-espresso-900 whitespace-nowrap">
+                                  {serial}
+                                </td>
 
-                              <td className="p-4 min-w-[160px]">
-                                <p className="font-bold text-espresso-900">
-                                  {order.shippingAddress?.fullName}
-                                </p>
-                                <p className="text-espresso-700">{order.shippingAddress?.phone}</p>
-                                <p className="text-espresso-600">{order.shippingAddress?.email}</p>
-                              </td>
-
-                              <td className="p-4 whitespace-nowrap">
-                                <p className="font-sans tracking-tight text-base font-bold text-espresso-900">
-                                  {shortOrderId}
-                                </p>
-                                <p className="text-[11px] text-espresso-600">
-                                  {new Date(order.createdAt).toLocaleTimeString([], {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  })}
-                                </p>
-                              </td>
-
-                              <td className="p-4 min-w-[200px] text-espresso-700">
-                                {order.shippingAddress?.street}, {order.shippingAddress?.city},{' '}
-                                {order.shippingAddress?.state} - {order.shippingAddress?.pincode}
-                              </td>
-
-                              <td className="p-4 min-w-[210px] space-y-1.5">
-                                {order.items.map((item, idx) => (
-                                  <div key={idx} className="flex items-center gap-2">
-                                    <SmartImage
-                                      src={item.image}
-                                      alt={item.name}
-                                      className="w-7 h-7 rounded-lg object-cover shrink-0 border border-gold-200"
-                                    />
-                                    <span className="text-espresso-900 font-medium">
-                                      {item.name} × {item.quantity} (₹{item.lineTotal})
-                                    </span>
-                                  </div>
-                                ))}
-                              </td>
-
-                              <td className="p-4 whitespace-nowrap font-semibold text-espresso-800">
-                                {order.paymentMethod}
-                              </td>
-
-                              <td className="p-4 whitespace-nowrap font-bold text-sm text-espresso-900">
-                                ₹{order.totalAmount}
-                              </td>
-
-                              <td className="p-4 min-w-[170px] space-y-1.5">
-                                <span
-                                  className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
-                                    STATUS_COLORS[order.status] || 'bg-ivory-200 text-espresso-900'
-                                  }`}
-                                >
-                                  {order.status}
-                                </span>
-                                {order.status === 'Cancelled' && order.cancelReason && (
-                                  <p className="text-[11px] text-rose-600">
-                                    Cancel: “{order.cancelReason}”
+                                <td className="p-3 min-w-[150px]">
+                                  <p className="font-bold text-espresso-900">
+                                    {order.shippingAddress?.fullName}
                                   </p>
-                                )}
-                                {order.returnRequest && (
-                                  <div className="flex items-center gap-2 pt-1">
-                                    <button
-                                      type="button"
-                                      onClick={() => setZoomPhoto(order.returnRequest.photoData)}
-                                      className="w-9 h-9 rounded-lg overflow-hidden border border-rose-300 shrink-0"
-                                      title="View return photo"
-                                    >
-                                      <img
-                                        src={order.returnRequest.photoData}
-                                        alt="Return"
-                                        className="w-full h-full object-cover"
-                                      />
-                                    </button>
-                                    <span className="text-[11px] font-semibold text-rose-600">
-                                      {order.returnRequest.type}: {order.returnRequest.reason}
-                                    </span>
-                                  </div>
-                                )}
-                              </td>
+                                  <p className="text-espresso-700">{order.shippingAddress?.phone}</p>
+                                  <p className="text-espresso-600">{order.shippingAddress?.email}</p>
+                                </td>
 
-                              <td className="p-4 text-right whitespace-nowrap">
-                                <select
-                                  value={order.status}
-                                  onChange={(e) => handleOrderStatus(order._id, e.target.value)}
-                                  className="px-3 py-1.5 rounded-full bg-ivory-100 border border-gold-300 text-xs font-semibold text-espresso-900"
-                                >
-                                  {['Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled'].map(
-                                    (s) => (
+                                <td className="p-3 whitespace-nowrap">
+                                  <p className="font-sans tracking-tight text-sm font-bold text-espresso-900">
+                                    {shortOrderId}
+                                  </p>
+                                  <p className="text-[11px] text-espresso-600">
+                                    {new Date(order.createdAt).toLocaleTimeString([], {
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })}
+                                  </p>
+                                </td>
+
+                                <td className="p-3 min-w-[190px] text-espresso-700">
+                                  {order.shippingAddress?.street}, {order.shippingAddress?.city},{' '}
+                                  {order.shippingAddress?.state} - {order.shippingAddress?.pincode}
+                                </td>
+
+                                <td className="p-3 min-w-[190px] space-y-1.5">
+                                  {order.items.map((item, idx) => (
+                                    <div key={idx} className="flex items-center gap-2">
+                                      <SmartImage
+                                        src={item.image}
+                                        alt={item.name}
+                                        className="w-7 h-7 rounded-lg object-cover shrink-0 border border-gold-200"
+                                      />
+                                      <span className="text-espresso-900 font-medium">
+                                        {item.name} × {item.quantity} (₹{item.lineTotal})
+                                      </span>
+                                    </div>
+                                  ))}
+                                </td>
+
+                                <td className="p-3 whitespace-nowrap font-semibold text-espresso-800">
+                                  {order.paymentMethod}
+                                </td>
+
+                                <td className="p-3 whitespace-nowrap font-bold text-sm text-espresso-900">
+                                  ₹{order.totalAmount}
+                                </td>
+
+                                <td className="p-3 min-w-[150px] space-y-1.5">
+                                  <span
+                                    className={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                                      STATUS_COLORS[order.status] || 'bg-ivory-200 text-espresso-900'
+                                    }`}
+                                  >
+                                    {order.status}
+                                  </span>
+                                  {order.status === 'Cancelled' && order.cancelReason && (
+                                    <p className="text-[11px] text-rose-600">
+                                      Cancel: “{order.cancelReason}”
+                                    </p>
+                                  )}
+                                  {order.returnRequest && (
+                                    <div className="flex items-center gap-2 pt-1">
+                                      <button
+                                        type="button"
+                                        onClick={() => setZoomPhoto(order.returnRequest.photoData)}
+                                        className="w-9 h-9 rounded-lg overflow-hidden border border-rose-300 shrink-0"
+                                        title="View return photo"
+                                      >
+                                        <img
+                                          src={order.returnRequest.photoData}
+                                          alt="Return"
+                                          className="w-full h-full object-cover"
+                                        />
+                                      </button>
+                                      <span className="text-[11px] font-semibold text-rose-600">
+                                        {order.returnRequest.type}: {order.returnRequest.reason}
+                                      </span>
+                                    </div>
+                                  )}
+                                </td>
+
+                                <td className="p-3 text-right whitespace-nowrap">
+                                  <select
+                                    value={order.status}
+                                    onChange={(e) => handleOrderStatus(order._id, e.target.value)}
+                                    className="px-3 py-1.5 rounded-full bg-ivory-100 border border-gold-300 text-xs font-semibold text-espresso-900"
+                                  >
+                                    {[
+                                      'Confirmed',
+                                      'Processing',
+                                      'Shipped',
+                                      'Delivered',
+                                      'Cancelled',
+                                    ].map((s) => (
                                       <option key={s} value={s}>
                                         {s}
                                       </option>
-                                    )
-                                  )}
-                                </select>
-                              </td>
-                            </tr>
+                                    ))}
+                                  </select>
+                                </td>
+                              </tr>
                             );
-                          })}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                ))
+                          }),
+                        ]);
+                      })()}
+                    </tbody>
+                  </table>
+                </div>
               )}
             </div>
           )}
