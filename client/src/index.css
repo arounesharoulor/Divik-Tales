@@ -28,17 +28,17 @@
     font-family: 'Cormorant Garamond', 'Cinzel', Georgia, serif;
     font-variant-numeric: lining-nums tabular-nums;
     letter-spacing: -0.015em;
-    font-weight: 600;
+    font-weight: 500;
   }
 }
 
 @layer utilities {
   .font-bold {
-    font-weight: 600;
+    font-weight: 500;
   }
 
   .font-semibold {
-    font-weight: 500;
+    font-weight: 400;
   }
 }
 
