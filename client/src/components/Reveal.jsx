@@ -30,7 +30,7 @@ export default function Reveal({
         scale: 1,
         filter: 'blur(0px)',
       }}
-      viewport={{ once: true, amount: 0.12 }}
+      viewport={{ once: false, amount: 0.12 }}
       transition={{
         type: 'spring',
         stiffness: 75,
