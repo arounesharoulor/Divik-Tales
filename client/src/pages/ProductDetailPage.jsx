@@ -13,7 +13,7 @@ import {
   Truck,
   ChevronDown,
   Award,
-  Zap,
+  ArrowRight,
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { useStore } from '../context/StoreContext';
@@ -323,8 +323,8 @@ export default function ProductDetailPage() {
                 }}
                 className="w-full py-4 px-7 rounded-full bg-gradient-to-r from-gold-500 via-gold-400 to-gold-600 hover:from-gold-600 hover:to-gold-500 text-espresso-900 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-2 shadow-gold hover:-translate-y-0.5 transition-all duration-300"
               >
-                <Zap className="w-4 h-4" />
                 Buy Now — ₹{unitPrice * qty}
+                <ArrowRight className="w-4 h-4" />
               </button>
             )}
           </div>
