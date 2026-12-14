@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   LayoutDashboard,
   Trash2,
@@ -53,6 +54,8 @@ export default function AdminPage() {
 
   const [tab, setTab] = useState('overview'); // 'overview' | 'orders' | 'returns' | 'add-product' | 'catalog' | 'customers' | 'reviews'
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [chartRange, setChartRange] = useState('7d'); // '7d' | '30d'
+  const [hoveredDay, setHoveredDay] = useState(null);
 
   const [products, setProducts] = useState([]);
   const [orders, setOrders] = useState([]);
@@ -691,38 +694,178 @@ export default function AdminPage() {
                   </div>
                 </div>
 
-                {/* 7-Day Vertical Bar Chart */}
-                <div className="grid grid-cols-7 gap-2 sm:gap-4 items-end h-40 pt-4 px-2 bg-ivory-100/70 rounded-2xl border border-gold-200/70 pb-3">
-                  {last7DaysChart.map((d) => {
-                    const heightPct = d.pieces === 0 ? 6 : Math.max(14, Math.round((d.pieces / maxDayPieces) * 100));
-                    return (
-                      <div key={d.label} className="flex flex-col items-center justify-end h-full gap-1.5">
-                        <span className="text-[10px] font-bold text-espresso-900">
-                          {d.pieces > 0 ? `${d.pieces}p` : '0'}
-                        </span>
-                        <div className="w-full max-w-[36px] flex-1 flex items-end">
-                          <div
-                            className={`w-full rounded-t-xl transition-all duration-500 ${
-                              d.pieces > 0
-                                ? 'bg-gradient-to-t from-espresso-900 via-gold-600 to-gold-400'
-                                : 'bg-ivory-300/60'
-                            }`}
-                            style={{ height: `${heightPct}%` }}
-                            title={`${d.label}: ${d.pieces} pcs • ₹${d.revenue}`}
-                          />
+                {/* Interactive SVG Area + Line Chart */}
+                {(() => {
+                  const series =
+                    chartRange === '7d'
+                      ? last7DaysChart
+                      : [...Array(6)].map((_, idx) => {
+                          const end = new Date(now);
+                          end.setDate(now.getDate() - (5 - idx) * 5);
+                          const start = new Date(end);
+                          start.setDate(end.getDate() - 4);
+                          start.setHours(0, 0, 0, 0);
+                          end.setHours(23, 59, 59, 999);
+                          const sliceOrders = monthlyOrders.filter((o) => {
+                            const dt = new Date(o.createdAt);
+                            return dt >= start && dt <= end;
+                          });
+                          return {
+                            label: `${start.getDate()} ${start.toLocaleDateString('en-IN', { month: 'short' })}`,
+                            pieces: sliceOrders.reduce(
+                              (s, o) => s + (o.items || []).reduce((a, it) => a + Number(it.quantity || 0), 0),
+                              0
+                            ),
+                            revenue: sliceOrders.reduce((s, o) => s + Number(o.totalAmount || 0), 0),
+                          };
+                        });
+
+                  const maxVal = Math.max(1, ...series.map((d) => d.pieces));
+                  const W = 680;
+                  const H = 170;
+                  const padX = 28;
+                  const padY = 22;
+                  const pts = series.map((d, i) => {
+                    const x = padX + (i / Math.max(1, series.length - 1)) * (W - padX * 2);
+                    const y = H - padY - (d.pieces / maxVal) * (H - padY * 2);
+                    return { x, y, ...d };
+                  });
+
+                  const linePath = pts
+                    .map((p, i) => {
+                      if (i === 0) return `M ${p.x} ${p.y}`;
+                      const prev = pts[i - 1];
+                      const cx = (prev.x + p.x) / 2;
+                      return `C ${cx} ${prev.y}, ${cx} ${p.y}, ${p.x} ${p.y}`;
+                    })
+                    .join(' ');
+                  const areaPath = `${linePath} L ${pts[pts.length - 1].x} ${H - padY} L ${pts[0].x} ${H - padY} Z`;
+
+                  return (
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between flex-wrap gap-2">
+                        <div className="inline-flex bg-ivory-200 p-1 rounded-full border border-gold-200 text-xs">
+                          {[
+                            { id: '7d', label: 'Last 7 Days' },
+                            { id: '30d', label: 'Last 30 Days' },
+                          ].map((r) => (
+                            <button
+                              key={r.id}
+                              type="button"
+                              onClick={() => {
+                                setChartRange(r.id);
+                                setHoveredDay(null);
+                              }}
+                              className={`px-3.5 py-1 rounded-full transition-colors ${
+                                chartRange === r.id
+                                  ? 'bg-espresso-900 text-ivory-100'
+                                  : 'text-espresso-700 hover:text-espresso-900'
+                              }`}
+                            >
+                              {r.label}
+                            </button>
+                          ))}
                         </div>
-                        <span className="text-[10px] font-semibold text-espresso-700">{d.label}</span>
+
+                        {hoveredDay && (
+                          <div className="px-3.5 py-1 rounded-full bg-espresso-900 text-ivory-100 text-xs">
+                            {hoveredDay.label}: <strong>{hoveredDay.pieces} pcs</strong> •{' '}
+                            <span className="text-gold-300">₹{hoveredDay.revenue.toLocaleString()}</span>
+                          </div>
+                        )}
                       </div>
-                    );
-                  })}
-                </div>
+
+                      <div className="bg-ivory-100/80 rounded-2xl border border-gold-200/80 p-3 sm:p-4">
+                        <svg viewBox={`0 0 ${W} ${H + 22}`} className="w-full h-48 overflow-visible">
+                          <defs>
+                            <linearGradient id="dtGoldArea" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#B6832C" stopOpacity="0.38" />
+                              <stop offset="100%" stopColor="#B6832C" stopOpacity="0.02" />
+                            </linearGradient>
+                          </defs>
+
+                          {[0.25, 0.5, 0.75, 1].map((g) => {
+                            const gy = H - padY - g * (H - padY * 2);
+                            return (
+                              <line
+                                key={g}
+                                x1={padX}
+                                y1={gy}
+                                x2={W - padX}
+                                y2={gy}
+                                stroke="#E8D4A2"
+                                strokeDasharray="4 4"
+                                strokeWidth="1"
+                              />
+                            );
+                          })}
+
+                          <motion.path
+                            key={`area-${chartRange}`}
+                            d={areaPath}
+                            fill="url(#dtGoldArea)"
+                            initial={{ opacity: 0 }}
+                            animate={{ opacity: 1 }}
+                            transition={{ duration: 0.7 }}
+                          />
+
+                          <motion.path
+                            key={`line-${chartRange}`}
+                            d={linePath}
+                            fill="none"
+                            stroke="#8A5810"
+                            strokeWidth="2.8"
+                            strokeLinecap="round"
+                            initial={{ pathLength: 0 }}
+                            animate={{ pathLength: 1 }}
+                            transition={{ duration: 0.9, ease: 'easeOut' }}
+                          />
+
+                          {pts.map((p) => (
+                            <g
+                              key={p.label}
+                              onMouseEnter={() => setHoveredDay(p)}
+                              onMouseLeave={() => setHoveredDay(null)}
+                              className="cursor-pointer"
+                            >
+                              <circle
+                                cx={p.x}
+                                cy={p.y}
+                                r={hoveredDay?.label === p.label ? 6.5 : 4.5}
+                                fill={p.pieces > 0 ? '#B6832C' : '#FAF3E3'}
+                                stroke="#2C1E14"
+                                strokeWidth="1.8"
+                              />
+                              <text
+                                x={p.x}
+                                y={p.y - 11}
+                                textAnchor="middle"
+                                className="fill-espresso-900 text-[10px]"
+                              >
+                                {p.pieces > 0 ? `${p.pieces}p` : ''}
+                              </text>
+                              <text
+                                x={p.x}
+                                y={H + 10}
+                                textAnchor="middle"
+                                className="fill-espresso-700 text-[11px]"
+                              >
+                                {p.label}
+                              </text>
+                            </g>
+                          ))}
+                        </svg>
+                      </div>
+                    </div>
+                  );
+                })()}
               </div>
 
               {/* Product & Order Analytics Charts */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                {/* Category Inventory Bar Chart */}
-                <div className="lg:col-span-7 bg-ivory-50 border border-gold-200 rounded-3xl p-6 shadow-card space-y-4">
-                  <div className="flex items-center justify-between">
+                {/* Category Inventory Bar Chart + Stock Health Donut */}
+                <div className="lg:col-span-7 bg-ivory-50 border border-gold-200 rounded-3xl p-6 shadow-card space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-4">
                     <div>
                       <p className="text-[11px] uppercase tracking-[0.2em] text-gold-700 font-semibold flex items-center gap-1.5">
                         <BarChart3 className="w-3.5 h-3.5" /> Inventory Analytics
@@ -734,9 +877,51 @@ export default function AdminPage() {
                         Live remaining pieces per category; decreases automatically when customers order.
                       </p>
                     </div>
+
+                    {/* Mini Stock Health Ring */}
+                    {(() => {
+                      const outCount = products.filter((p) => (p.stock ?? 0) <= 5).length;
+                      const lowCount = products.filter((p) => (p.stock ?? 0) > 5 && (p.stock ?? 0) <= 10).length;
+                      const healthyCount = Math.max(0, products.length - outCount - lowCount);
+                      const total = Math.max(1, products.length);
+                      const circ = 2 * Math.PI * 22;
+                      const healthyLen = (healthyCount / total) * circ;
+                      const lowLen = (lowCount / total) * circ;
+                      return (
+                        <div className="flex items-center gap-3 bg-ivory-100 px-3.5 py-2 rounded-2xl border border-gold-200">
+                          <svg className="w-12 h-12 -rotate-90" viewBox="0 0 56 56">
+                            <circle cx="28" cy="28" r="22" fill="none" stroke="#F2C6CC" strokeWidth="6" />
+                            <circle
+                              cx="28"
+                              cy="28"
+                              r="22"
+                              fill="none"
+                              stroke="#E5C76B"
+                              strokeWidth="6"
+                              strokeDasharray={`${healthyLen + lowLen} ${circ}`}
+                            />
+                            <circle
+                              cx="28"
+                              cy="28"
+                              r="22"
+                              fill="none"
+                              stroke="#2C1E14"
+                              strokeWidth="6"
+                              strokeDasharray={`${healthyLen} ${circ}`}
+                            />
+                          </svg>
+                          <div className="text-[11px] space-y-0.5">
+                            <p className="text-espresso-900">● In Stock: {healthyCount}</p>
+                            <p className="text-gold-700">● Low: {lowCount}</p>
+                            <p className="text-rose-500">● Out: {outCount}</p>
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </div>
-                  <div className="space-y-3 pt-2">
-                    {categoryStats.map((cat) => {
+
+                  <div className="space-y-3 pt-1">
+                    {categoryStats.map((cat, idx) => {
                       const pct = Math.round((cat.totalStock / maxCatStock) * 100);
                       return (
                         <div key={cat.name} className="space-y-1">
@@ -750,9 +935,11 @@ export default function AdminPage() {
                             <span className="font-bold text-gold-700">{cat.totalStock} pcs</span>
                           </div>
                           <div className="w-full h-2.5 bg-ivory-200 rounded-full overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-gradient-to-r from-gold-500 via-gold-400 to-rose-300 transition-all duration-700"
-                              style={{ width: `${Math.max(4, pct)}%` }}
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${Math.max(4, pct)}%` }}
+                              transition={{ duration: 0.7, delay: idx * 0.05, ease: 'easeOut' }}
+                              className="h-full rounded-full bg-gradient-to-r from-espresso-900 via-gold-500 to-rose-300"
                             />
                           </div>
                         </div>
