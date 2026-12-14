@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import {
-  CheckCircle2,
   Lock,
   ArrowLeft,
   Smartphone,
@@ -9,6 +9,7 @@ import {
   ShieldCheck,
   MapPin,
   LocateFixed,
+  Sparkles,
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { useStore, getEffectiveUnitPrice } from '../context/StoreContext';
@@ -151,39 +152,133 @@ export default function CheckoutPage() {
   };
 
   if (orderConfirmation) {
+    const confettiParticles = Array.from({ length: 18 }, (_, i) => {
+      const angle = (i / 18) * Math.PI * 2;
+      const dist = 70 + (i % 3) * 32;
+      return {
+        id: i,
+        x: Math.cos(angle) * dist,
+        y: Math.sin(angle) * dist - 10,
+        color:
+          i % 3 === 0
+            ? 'bg-gold-400'
+            : i % 3 === 1
+            ? 'bg-rose-300'
+            : 'bg-gold-600',
+        size: i % 2 === 0 ? 'w-2.5 h-2.5' : 'w-1.5 h-1.5',
+      };
+    });
+
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
-        <div className="bg-ivory-50 border border-gold-300 rounded-3xl p-8 sm:p-12 shadow-gold">
-          <CheckCircle2 className="w-16 h-16 text-gold-600 mx-auto mb-4" />
-          <p className="text-xs uppercase tracking-[0.22em] text-gold-700 font-semibold">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9, y: 28 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ type: 'spring', stiffness: 90, damping: 16 }}
+          className="relative overflow-hidden bg-ivory-50 border border-gold-300 rounded-[2rem] p-8 sm:p-12 shadow-gold"
+        >
+          {/* Animated Checkmark + Pulse Rings + Gold Sparkle Burst */}
+          <div className="relative w-24 h-24 mx-auto mb-6 flex items-center justify-center">
+            {confettiParticles.map((p) => (
+              <motion.span
+                key={p.id}
+                initial={{ opacity: 1, x: 0, y: 0, scale: 0 }}
+                animate={{
+                  opacity: [1, 1, 0],
+                  x: p.x,
+                  y: p.y,
+                  scale: [0, 1.3, 0.5],
+                }}
+                transition={{ duration: 1.4, delay: 0.25, ease: 'easeOut' }}
+                className={`absolute rounded-full ${p.color} ${p.size}`}
+              />
+            ))}
+
+            <motion.span
+              initial={{ scale: 0.8, opacity: 0.7 }}
+              animate={{ scale: [0.9, 1.65], opacity: [0.6, 0] }}
+              transition={{ duration: 1.8, repeat: Infinity, ease: 'easeOut' }}
+              className="absolute inset-0 rounded-full border-2 border-gold-400"
+            />
+            <motion.span
+              initial={{ scale: 0.8, opacity: 0.5 }}
+              animate={{ scale: [0.9, 1.95], opacity: [0.45, 0] }}
+              transition={{ duration: 1.8, delay: 0.4, repeat: Infinity, ease: 'easeOut' }}
+              className="absolute inset-0 rounded-full border border-rose-300"
+            />
+
+            <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-gold-100 to-ivory-200 border-2 border-gold-500 flex items-center justify-center shadow-gold">
+              <svg className="w-10 h-10 text-gold-700" viewBox="0 0 24 24" fill="none">
+                <motion.path
+                  d="M5 13l4 4L19 7"
+                  stroke="currentColor"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.65, delay: 0.2, ease: 'easeOut' }}
+                />
+              </svg>
+            </div>
+          </div>
+
+          <motion.p
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.35 }}
+            className="text-xs uppercase tracking-[0.24em] text-gold-700 font-semibold inline-flex items-center gap-1.5"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-gold-500" />
             Online Payment Confirmed
-          </p>
-          <h1 className="font-serif text-3xl sm:text-4xl font-bold text-espresso-900 mt-2">
+          </motion.p>
+
+          <motion.h1
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.48 }}
+            className="font-serif text-3xl sm:text-4xl font-bold text-espresso-900 mt-2"
+          >
             Thank You, {orderConfirmation.shippingAddress.fullName}
-          </h1>
-          <p className="text-sm text-espresso-700 mt-3">
-            Your order <strong className="text-espresso-900">{orderConfirmation.orderNumber}</strong>{' '}
+          </motion.h1>
+
+          <motion.p
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.6 }}
+            className="text-sm text-espresso-700 mt-3"
+          >
+            Your order{' '}
+            <strong className="text-espresso-900 px-2.5 py-0.5 rounded-full bg-gold-100 border border-gold-300">
+              {orderConfirmation.orderNumber}
+            </strong>{' '}
             has been placed via{' '}
             <strong>{orderConfirmation.paymentMethod === 'UPI' ? 'Online UPI' : 'NetBanking'}</strong>{' '}
             for <strong>₹{orderConfirmation.totalAmount}</strong>.
-          </p>
-          <div className="mt-8 flex flex-wrap justify-center gap-4">
+          </motion.p>
+
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.72 }}
+            className="mt-8 flex flex-wrap justify-center gap-4"
+          >
             <Link
               to="/shop"
-              className="px-6 py-3 rounded-full bg-espresso-900 text-ivory-100 text-xs font-bold uppercase tracking-wider"
+              className="px-7 py-3.5 rounded-full bg-espresso-900 hover:bg-gold-600 text-ivory-100 text-xs font-bold uppercase tracking-wider shadow-gold transition-colors"
             >
               Continue Shopping
             </Link>
             {user && (
               <Link
                 to="/account"
-                className="px-6 py-3 rounded-full border border-gold-400 text-espresso-900 text-xs font-bold uppercase tracking-wider"
+                className="px-7 py-3.5 rounded-full border border-gold-400 hover:bg-ivory-200 text-espresso-900 text-xs font-bold uppercase tracking-wider transition-colors"
               >
                 View My Orders
               </Link>
             )}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </div>
     );
   }
