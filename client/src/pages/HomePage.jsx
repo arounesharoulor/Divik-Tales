@@ -108,12 +108,12 @@ export default function HomePage() {
                 <span>Anti-Tarnish 316L Stainless Steel • 18K PVD Gold</span>
               </div>
 
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold text-espresso-900 leading-[1.08]">
+              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.6rem] font-bold text-espresso-900 leading-[1.08] tracking-tight">
                 Everyday Elegance,{' '}
                 <span className="gold-gradient-text italic">Crafted to Never Fade</span>
               </h1>
 
-              <p className="text-base sm:text-lg text-espresso-700 max-w-xl leading-relaxed">
+              <p className="text-sm sm:text-base lg:text-[1.06rem] text-espresso-700 max-w-xl leading-relaxed">
                 Discover waterproof 18K PVD gold-plated necklaces, kadas, hoops, and solitaire
                 rings — designed for effortless daily luxury across India.
               </p>

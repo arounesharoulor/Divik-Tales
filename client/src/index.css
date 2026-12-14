@@ -6,12 +6,28 @@
   html {
     scroll-behavior: smooth;
     font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 15px;
     font-variant-numeric: lining-nums tabular-nums;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  @media (min-width: 1024px) {
+    html {
+      font-size: 16px;
+    }
+  }
+
+  body {
+    line-height: 1.6;
+    letter-spacing: -0.005em;
   }
 
   h1, h2, h3, h4, .font-display, .font-serif {
     font-family: 'Cormorant Garamond', 'Cinzel', Georgia, serif;
     font-variant-numeric: lining-nums tabular-nums;
+    letter-spacing: -0.015em;
   }
 }
 
