@@ -1157,7 +1157,7 @@ export default function AdminPage() {
                   Add New Jewelry Piece
                 </h2>
                 <p className="text-xs text-espresso-600 mt-1">
-                  Upload photos directly from your device — saved permanently to MongoDB Atlas.
+                  Upload photos directly from your device to publish straight to the Divik Tales storefront.
                 </p>
               </div>
 
