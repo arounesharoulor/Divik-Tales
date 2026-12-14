@@ -1,4 +1,6 @@
+import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import Lenis from 'lenis';
 import { StoreProvider, useStore } from './context/StoreContext';
 import Navbar from './components/Navbar';
 import CartDrawer from './components/CartDrawer';
@@ -18,6 +20,24 @@ import ReturnsPage from './pages/ReturnsPage';
 
 function AppContent() {
   const { user } = useStore();
+
+  useEffect(() => {
+    if (user?.role === 'admin') return;
+    const lenis = new Lenis({
+      lerp: 0.085,
+      smoothWheel: true,
+    });
+    let rafId;
+    const raf = (time) => {
+      lenis.raf(time);
+      rafId = requestAnimationFrame(raf);
+    };
+    rafId = requestAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(rafId);
+      lenis.destroy();
+    };
+  }, [user?.role]);
 
   // When Admin is logged in, show ONLY the Admin Studio workspace
   if (user?.role === 'admin') {

@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import {
   Sparkles,
   Droplets,
@@ -84,6 +85,24 @@ export default function HomePage() {
   const [allProducts, setAllProducts] = useState([]);
   const [activeMood, setActiveMood] = useState('all');
   const [loading, setLoading] = useState(true);
+  const heroRef = useRef(null);
+
+  const { scrollYProgress: heroProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const crestY = useSpring(useTransform(heroProgress, [0, 1], [0, -55]), {
+    stiffness: 100,
+    damping: 22,
+  });
+  const crestScale = useSpring(useTransform(heroProgress, [0, 1], [1, 1.07]), {
+    stiffness: 100,
+    damping: 22,
+  });
+  const textY = useSpring(useTransform(heroProgress, [0, 1], [0, 32]), {
+    stiffness: 100,
+    damping: 22,
+  });
 
   useEffect(() => {
     apiFetch('/products?limit=50')
@@ -99,10 +118,14 @@ export default function HomePage() {
   return (
     <div className="overflow-x-hidden">
       {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-ivory-50 via-ivory-200 to-rose-50 border-b border-gold-200">
+      <section
+        ref={heroRef}
+        className="relative overflow-hidden bg-gradient-to-br from-ivory-50 via-ivory-200 to-rose-50 border-b border-gold-200"
+      >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 lg:py-20">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            <Reveal direction="right" className="lg:col-span-7 space-y-6">
+            <motion.div style={{ y: textY }} className="lg:col-span-7 space-y-6">
+              <Reveal direction="right" className="space-y-6">
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-ivory-50 border border-gold-300/70 text-xs font-semibold text-gold-700 shadow-sm">
                 <Crown className="w-3.5 h-3.5 text-gold-500" />
                 <span>Anti-Tarnish 316L Stainless Steel • 18K PVD Gold</span>
@@ -133,10 +156,15 @@ export default function HomePage() {
                   Everyday Picks Under ₹299
                 </Link>
               </div>
-            </Reveal>
+              </Reveal>
+            </motion.div>
 
-            {/* Orbital Hero Crest */}
-            <Reveal direction="left" delay={120} className="lg:col-span-5 flex justify-center">
+            {/* Orbital Hero Crest with Scroll-Linked Parallax */}
+            <motion.div
+              style={{ y: crestY, scale: crestScale }}
+              className="lg:col-span-5 flex justify-center"
+            >
+              <Reveal direction="left" delay={120}>
               <div className="relative w-60 h-60 sm:w-80 sm:h-80 lg:w-96 lg:h-96 animate-float-slow">
                 <div className="absolute inset-0 rounded-full bg-gradient-to-tr from-gold-300/40 via-rose-200/40 to-gold-100/60 blur-2xl" />
                 {/* Rotating dashed gold ring */}
@@ -160,7 +188,8 @@ export default function HomePage() {
                   </span>
                 </div>
               </div>
-            </Reveal>
+              </Reveal>
+            </motion.div>
           </div>
         </div>
 

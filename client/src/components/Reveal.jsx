@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
 
 export default function Reveal({
   children,
@@ -6,49 +6,42 @@ export default function Reveal({
   delay = 0,
   direction = 'up',
 }) {
-  const ref = useRef(null);
-  const [visible, setVisible] = useState(false);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setVisible(true);
-          observer.unobserve(el);
-        }
-      },
-      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-
-  const hiddenState = {
-    up: 'translate-y-7 scale-[0.985] opacity-0 blur-[3px]',
-    down: '-translate-y-7 scale-[0.985] opacity-0 blur-[3px]',
-    left: 'translate-x-8 scale-[0.985] opacity-0 blur-[3px]',
-    right: '-translate-x-8 scale-[0.985] opacity-0 blur-[3px]',
-    scale: 'scale-[0.94] opacity-0 blur-[4px]',
-  }[direction] || 'translate-y-7 scale-[0.985] opacity-0 blur-[3px]';
+  const initialOffsets = {
+    up: { y: 36, x: 0, rotateX: 8, scale: 0.96 },
+    down: { y: -36, x: 0, rotateX: -8, scale: 0.96 },
+    left: { x: 44, y: 0, rotateY: -6, scale: 0.97 },
+    right: { x: -44, y: 0, rotateY: 6, scale: 0.97 },
+    scale: { x: 0, y: 18, scale: 0.92 },
+  }[direction] || { y: 36, x: 0, rotateX: 8, scale: 0.96 };
 
   return (
-    <div
-      ref={ref}
-      style={{
-        transitionDelay: `${delay}ms`,
-        transitionTimingFunction: 'cubic-bezier(0.22, 1, 0.36, 1)',
+    <motion.div
+      initial={{
+        opacity: 0,
+        filter: 'blur(5px)',
+        ...initialOffsets,
       }}
-      className={`transition-[transform,opacity,filter] duration-[850ms] ${
-        visible
-          ? 'translate-y-0 translate-x-0 scale-100 opacity-100 blur-0'
-          : hiddenState
-      } ${className}`}
+      whileInView={{
+        opacity: 1,
+        x: 0,
+        y: 0,
+        rotateX: 0,
+        rotateY: 0,
+        scale: 1,
+        filter: 'blur(0px)',
+      }}
+      viewport={{ once: true, amount: 0.12 }}
+      transition={{
+        type: 'spring',
+        stiffness: 75,
+        damping: 18,
+        mass: 0.9,
+        delay: delay / 1000,
+      }}
+      style={{ transformPerspective: 1000 }}
+      className={className}
     >
       {children}
-    </div>
+    </motion.div>
   );
 }
