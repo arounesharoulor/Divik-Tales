@@ -1261,74 +1261,99 @@ export default function AdminPage() {
             </div>
           )}
 
-          {/* SCREEN 3: RETURNS & DEFECT PHOTOS */}
+          {/* SCREEN 3: RETURNS & REPLACE REQUESTS */}
           {tab === 'returns' && (
             <div className="space-y-4">
               {returnOrders.length === 0 ? (
                 <p className="text-sm text-espresso-600 bg-ivory-50 p-10 rounded-3xl border border-gold-200 text-center">
-                  No return or exchange requests yet.
+                  No return or replace requests yet.
                 </p>
               ) : (
-                returnOrders.map((order) => (
-                  <div
-                    key={order._id}
-                    className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center shadow-card"
-                  >
-                    <div className="md:col-span-3">
-                      <button
-                        type="button"
-                        onClick={() => setZoomPhoto(order.returnRequest.photoData)}
-                        className="group relative block w-full aspect-square rounded-2xl overflow-hidden border border-gold-300"
-                      >
-                        <img
-                          src={order.returnRequest.photoData}
-                          alt="Customer defect upload"
-                          className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                        />
-                        <span className="absolute inset-0 bg-espresso-900/35 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs font-bold gap-1">
-                          <Eye className="w-4 h-4" /> Zoom Photo
-                        </span>
-                      </button>
-                    </div>
-
-                    <div className="md:col-span-6 space-y-2 text-sm">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-sans tracking-tight text-2xl font-bold text-espresso-900">
-                          {order.orderNumber}
-                        </span>
-                        <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-rose-100 text-rose-500">
-                          {order.returnRequest.type} • {order.returnRequest.status}
-                        </span>
+                returnOrders.map((order) => {
+                  const shortOrderId =
+                    order.orderNumber?.length > 8
+                      ? `DT-${order.orderNumber.replace(/[^0-9]/g, '').slice(-4)}`
+                      : order.orderNumber;
+                  return (
+                    <div
+                      key={order._id}
+                      className="bg-ivory-50 border border-gold-200 rounded-3xl p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center shadow-card"
+                    >
+                      <div className="md:col-span-3">
+                        <button
+                          type="button"
+                          onClick={() => setZoomPhoto(order.returnRequest.photoData)}
+                          className="group relative block w-full aspect-square rounded-2xl overflow-hidden border border-gold-300"
+                        >
+                          <img
+                            src={order.returnRequest.photoData}
+                            alt="Customer defect upload"
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          />
+                          <span className="absolute inset-0 bg-espresso-900/35 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-white text-xs gap-1">
+                            <Eye className="w-4 h-4" /> Zoom Photo
+                          </span>
+                        </button>
                       </div>
-                      <p className="text-xs font-semibold text-gold-700">
-                        Reason: {order.returnRequest.reason}
-                      </p>
-                      <p className="text-xs text-espresso-800 bg-ivory-100 p-3.5 rounded-xl border border-gold-200/70">
-                        “{order.returnRequest.description}”
-                      </p>
-                      <p className="text-xs text-espresso-600">
-                        Customer: {order.shippingAddress?.fullName} • {order.shippingAddress?.phone}
-                      </p>
-                    </div>
 
-                    <div className="md:col-span-3 flex flex-col gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() => handleReturnStatus(order._id, 'Approved')}
-                        className="py-3 px-4 rounded-full bg-espresso-900 hover:bg-gold-600 text-ivory-100 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
-                      >
-                        <Check className="w-4 h-4" /> Approve Request
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleReturnStatus(order._id, 'Rejected')}
-                        className="py-3 px-4 rounded-full border border-rose-300 text-rose-500 hover:bg-rose-50 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
-                      >
-                        <X className="w-4 h-4" /> Reject Request
-                      </button>
+                      <div className="md:col-span-6 space-y-2.5 text-sm">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span className="font-sans tracking-tight text-xl font-bold text-espresso-900">
+                            {order.shippingAddress?.fullName}
+                          </span>
+                          <span className="px-3 py-0.5 rounded-full text-xs bg-ivory-200 border border-gold-300 text-espresso-900">
+                            Order ID: {shortOrderId}
+                          </span>
+                          <span className="px-3 py-0.5 rounded-full text-xs bg-rose-100 text-rose-600">
+                            {order.returnRequest.type} • {order.returnRequest.status}
+                          </span>
+                        </div>
+
+                        <p className="text-xs text-gold-700">
+                          <strong>Reason:</strong> {order.returnRequest.reason}
+                        </p>
+
+                        <p className="text-xs text-espresso-800 bg-ivory-100 p-3.5 rounded-xl border border-gold-200/70">
+                          “{order.returnRequest.description}”
+                        </p>
+
+                        <div className="text-xs text-espresso-600 space-y-1">
+                          <p>
+                            <strong>Previous Order:</strong>{' '}
+                            {new Date(order.createdAt).toLocaleDateString('en-IN', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}{' '}
+                            • ₹{order.totalAmount} •{' '}
+                            {order.items.map((it) => `${it.name} × ${it.quantity}`).join(', ')}
+                          </p>
+                          <p>
+                            <strong>Contact:</strong> {order.shippingAddress?.phone} •{' '}
+                            {order.shippingAddress?.email}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="md:col-span-3 flex flex-col gap-2.5">
+                        <button
+                          type="button"
+                          onClick={() => handleReturnStatus(order._id, 'Approved')}
+                          className="py-3 px-4 rounded-full bg-espresso-900 hover:bg-gold-600 text-ivory-100 text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <Check className="w-4 h-4" /> Approve {order.returnRequest.type}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleReturnStatus(order._id, 'Rejected')}
+                          className="py-3 px-4 rounded-full border border-rose-300 text-rose-500 hover:bg-rose-50 text-xs inline-flex items-center justify-center gap-1.5 transition-colors"
+                        >
+                          <X className="w-4 h-4" /> Reject {order.returnRequest.type}
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))
+                  );
+                })
               )}
             </div>
           )}

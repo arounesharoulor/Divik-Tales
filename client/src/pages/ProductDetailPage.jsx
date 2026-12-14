@@ -14,6 +14,7 @@ import {
   ChevronDown,
   Award,
   ArrowRight,
+  RotateCcw,
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { useStore } from '../context/StoreContext';
@@ -377,6 +378,30 @@ export default function ProductDetailPage() {
                 </div>
               );
             })}
+          </div>
+
+          {/* Return or Replace Policy & Action right on Product Details */}
+          <div className="p-5 rounded-3xl bg-rose-50/70 border border-rose-200/80 space-y-3">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-serif text-lg font-bold text-espresso-900 flex items-center gap-2">
+                  <RotateCcw className="w-4 h-4 text-rose-500" /> Return or Replace Guarantee
+                </h3>
+                <p className="text-xs text-espresso-700 mt-1 leading-relaxed">
+                  Accepted strictly for <strong>Defective Products</strong>,{' '}
+                  <strong>Damaged in Transit</strong>, or <strong>Misplaced / Wrong Items</strong>{' '}
+                  with a clear photo of the defect.{' '}
+                  {!user && 'Sign in to store your Return/Replace request in your Order History.'}
+                </p>
+              </div>
+            </div>
+            <Link
+              to={user ? '/returns' : '/login'}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-espresso-900 hover:bg-gold-600 text-ivory-100 text-xs uppercase tracking-wider transition-colors"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              {user ? 'Request Return / Replace' : 'Sign In to Return / Replace'}
+            </Link>
           </div>
         </Reveal>
       </div>

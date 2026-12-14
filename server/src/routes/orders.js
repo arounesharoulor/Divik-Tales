@@ -7,7 +7,6 @@ import { optionalAuth, protect, adminOnly } from '../middleware/auth.js';
 const router = express.Router();
 
 const ALLOWED_PAYMENT_METHODS = ['UPI', 'NETBANKING'];
-const ALLOWED_RETURN_REASONS = ['Defective Product', 'Misplaced / Wrong Item'];
 
 // POST /api/orders
 router.post('/', optionalAuth, async (req, res) => {
@@ -101,25 +100,25 @@ router.post('/', optionalAuth, async (req, res) => {
   }
 });
 
-// POST /api/orders/return-request
-router.post('/return-request', async (req, res) => {
+// POST /api/orders/return-request (requires logged-in customer)
+router.post('/return-request', protect, async (req, res) => {
   try {
     const { orderNumber, email, type, reason, description, photoData } = req.body;
 
-    if (!orderNumber || !email) {
-      return res.status(400).json({ message: 'Order Number and Email are required' });
+    if (!orderNumber) {
+      return res.status(400).json({ message: 'Order ID is required' });
     }
-    if (!['Return', 'Exchange'].includes(type)) {
-      return res.status(400).json({ message: 'Request type must be Return or Exchange' });
+    if (!['Return', 'Replace', 'Exchange'].includes(type)) {
+      return res.status(400).json({ message: 'Request type must be Return or Replace' });
     }
-    if (!ALLOWED_RETURN_REASONS.includes(reason)) {
+    if (!reason || reason.trim().length < 3) {
       return res.status(400).json({
-        message: 'Returns and exchanges are only accepted for Defective Product or Misplaced / Wrong Item.',
+        message: 'Please select a valid defect/misplaced reason or write a custom reason.',
       });
     }
     if (!photoData || typeof photoData !== 'string' || !photoData.startsWith('data:image/')) {
       return res.status(400).json({
-        message: 'A clear photo of the defective or wrong product must be uploaded.',
+        message: 'A clear photo of the defective or misplaced product must be uploaded.',
       });
     }
     if (!description || description.trim().length < 10) {
@@ -128,14 +127,24 @@ router.post('/return-request', async (req, res) => {
       });
     }
 
+    const cleanId = orderNumber.trim();
+    const lookupEmail = (email || req.user.email).trim().toLowerCase();
+
     const order = await Order.findOne({
-      orderNumber: orderNumber.trim(),
-      'shippingAddress.email': email.trim().toLowerCase(),
+      $or: [
+        { orderNumber: cleanId },
+        { orderNumber: { $regex: `${cleanId.replace(/^DT-/i, '')}$`, $options: 'i' } },
+      ],
+      $and: [
+        {
+          $or: [{ user: req.user._id }, { 'shippingAddress.email': lookupEmail }],
+        },
+      ],
     });
 
     if (!order) {
       return res.status(404).json({
-        message: 'No matching order found for that Order Number and Email.',
+        message: 'No matching order found in your account for that Order ID.',
       });
     }
 
@@ -147,7 +156,7 @@ router.post('/return-request', async (req, res) => {
 
     order.returnRequest = {
       type,
-      reason,
+      reason: reason.trim(),
       description: description.trim(),
       photoData,
       status: 'Pending Review',
@@ -156,11 +165,11 @@ router.post('/return-request', async (req, res) => {
 
     await order.save();
     res.status(201).json({
-      message: `${type} request submitted! Our quality team will review your uploaded photo within 24 hours.`,
+      message: `${type} request submitted and saved to your Order History!`,
       order,
     });
   } catch (err) {
-    res.status(500).json({ message: 'Failed to submit return/exchange request', error: err.message });
+    res.status(500).json({ message: 'Failed to submit return/replace request', error: err.message });
   }
 });
 

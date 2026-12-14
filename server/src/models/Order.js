@@ -15,12 +15,8 @@ const orderItemSchema = new mongoose.Schema(
 
 const returnRequestSchema = new mongoose.Schema(
   {
-    type: { type: String, enum: ['Return', 'Exchange'], required: true },
-    reason: {
-      type: String,
-      enum: ['Defective Product', 'Misplaced / Wrong Item'],
-      required: true,
-    },
+    type: { type: String, enum: ['Return', 'Replace', 'Exchange'], required: true },
+    reason: { type: String, required: true, trim: true },
     description: { type: String, required: true },
     photoData: { type: String, required: true },
     status: {
