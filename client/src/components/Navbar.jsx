@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Search, ShoppingBag, Heart, User, Menu, X, Sparkles } from 'lucide-react';
+import { Search, ShoppingBag, Heart, User, Menu, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 const NAV_CATEGORIES = [
@@ -33,7 +33,6 @@ export default function Navbar() {
       {/* Announcement Bar */}
       <div className="bg-espresso-900 text-ivory-100 text-[11px] sm:text-xs py-2 px-4 text-center tracking-wide border-b border-gold-600/40">
         <div className="max-w-7xl mx-auto flex items-center justify-center gap-2 flex-wrap">
-          <Sparkles className="w-3.5 h-3.5 text-gold-300 hidden sm:inline" />
           <span>
             <strong className="text-gold-300">18K Anti-Tarnish &amp; Waterproof Jewelry</strong> • Free
             Pan-India Shipping on Orders ₹999+ •{' '}

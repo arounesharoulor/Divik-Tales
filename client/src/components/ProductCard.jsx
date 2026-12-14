@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Heart, ShoppingBag, Star, Sparkles, Eye } from 'lucide-react';
+import { Heart, ShoppingBag, Star, Eye } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import SmartImage from './SmartImage';
@@ -60,8 +60,7 @@ export default function ProductCard({ product }) {
           {!outOfStock && (
             <div className="absolute top-3 left-3 z-20 flex flex-col gap-1.5">
               {product.badge && (
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide bg-espresso-900/90 text-ivory-100 backdrop-blur-sm">
-                  <Sparkles className="w-3 h-3 text-gold-300" />
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-semibold tracking-wide bg-espresso-900/90 text-ivory-100 backdrop-blur-sm">
                   {product.badge}
                 </span>
               )}

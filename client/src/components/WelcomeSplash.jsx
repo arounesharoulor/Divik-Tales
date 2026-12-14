@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Sparkles, ArrowRight } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 export default function WelcomeSplash() {
   const [show, setShow] = useState(() => !sessionStorage.getItem('dt_welcomed'));
@@ -42,8 +42,8 @@ export default function WelcomeSplash() {
           </div>
         </div>
 
-        <p className="text-[11px] uppercase tracking-[0.28em] text-gold-700 font-semibold flex items-center justify-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-gold-500" /> Welcome To
+        <p className="text-[11px] uppercase tracking-[0.28em] text-gold-700 font-semibold">
+          Welcome To
         </p>
 
         <h2 className="font-serif text-4xl font-bold gold-gradient-text mt-1">

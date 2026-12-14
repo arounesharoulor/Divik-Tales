@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import {
-  Sparkles,
   Droplets,
   ShieldCheck,
   Truck,
@@ -61,7 +60,7 @@ const CATEGORY_CARDS = [
 
 const TRUST_ITEMS = [
   { icon: Droplets, title: '100% Waterproof', desc: 'Shower, sweat & perfume resistant' },
-  { icon: Sparkles, title: '18K PVD Gold', desc: 'Long-lasting anti-tarnish finish' },
+  { icon: Gem, title: '18K PVD Gold', desc: 'Long-lasting anti-tarnish finish' },
   { icon: ShieldCheck, title: 'Skin-Safe 316L Steel', desc: 'Hypoallergenic & nickel-free' },
   { icon: Truck, title: 'Free Shipping ₹999+', desc: 'Pan-India dispatch in 24-48 hrs' },
 ];
@@ -332,7 +331,7 @@ export default function HomePage() {
           <div className="rounded-3xl bg-gradient-to-r from-espresso-900 via-espresso-800 to-espresso-900 text-ivory-100 p-8 sm:p-12 border border-gold-500/50 shadow-gold grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-8 space-y-4">
               <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gold-500/20 border border-gold-400/50 text-gold-300 text-xs font-semibold">
-                <Sparkles className="w-3.5 h-3.5" /> The Divik Tales Promise
+                The Divik Tales Promise
               </span>
               <h2 className="font-serif text-3xl sm:text-4xl font-bold text-ivory-50">
                 Wear It Every Day — Through Rain, Coffee Runs &amp; Celebrations

@@ -9,7 +9,6 @@ import {
   ShieldCheck,
   MapPin,
   LocateFixed,
-  Sparkles,
 } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { useStore, getEffectiveUnitPrice } from '../context/StoreContext';
@@ -227,9 +226,8 @@ export default function CheckoutPage() {
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.35 }}
-            className="text-xs uppercase tracking-[0.24em] text-gold-700 font-semibold inline-flex items-center gap-1.5"
+            className="text-xs uppercase tracking-[0.24em] text-gold-700 font-semibold"
           >
-            <Sparkles className="w-3.5 h-3.5 text-gold-500" />
             Online Payment Confirmed
           </motion.p>
 

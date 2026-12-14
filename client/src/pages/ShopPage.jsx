@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, SlidersHorizontal, X, Sparkles } from 'lucide-react';
+import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import ProductCard from '../components/ProductCard';
 import Reveal from '../components/Reveal';
@@ -57,8 +57,8 @@ export default function ShopPage() {
       <Reveal>
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-gold-200">
           <div>
-            <p className="text-xs uppercase tracking-[0.22em] text-gold-700 font-semibold flex items-center gap-1.5">
-              <Sparkles className="w-3.5 h-3.5 text-gold-500" /> Divik Tales Catalog
+            <p className="text-xs uppercase tracking-[0.22em] text-gold-700 font-semibold">
+              Divik Tales Catalog
             </p>
             <h1 className="font-serif text-4xl sm:text-5xl font-bold text-espresso-900 mt-1">
               {category === 'All' ? 'All Anti-Tarnish Jewelry' : category}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, MapPin, Phone, Sparkles } from 'lucide-react';
+import { Mail, MapPin, Phone } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { useStore } from '../context/StoreContext';
 
@@ -131,8 +131,8 @@ export default function Footer() {
 
         <div className="mt-12 pt-6 border-t border-gold-700/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-ivory-300/80">
           <p>© {new Date().getFullYear()} Divik Tales — Everyday Elegance. All rights reserved.</p>
-          <p className="flex items-center gap-1.5 text-gold-300">
-            <Sparkles className="w-3.5 h-3.5" /> 18K PVD Anti-Tarnish • Waterproof Jewelry
+          <p className="text-gold-300">
+            18K PVD Anti-Tarnish • Waterproof Jewelry
           </p>
         </div>
       </div>

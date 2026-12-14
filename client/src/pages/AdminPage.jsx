@@ -14,7 +14,6 @@ import {
   Upload,
   IndianRupee,
   Search,
-  Sparkles,
   LogOut,
   Eye,
   Menu,
@@ -578,8 +577,8 @@ export default function AdminPage() {
               <Menu className="w-5 h-5" />
             </button>
             <div>
-              <p className="text-[11px] uppercase tracking-[0.2em] text-gold-700 font-semibold flex items-center gap-1">
-                <Sparkles className="w-3 h-3" /> Divik Tales Management
+              <p className="text-[11px] uppercase tracking-[0.2em] text-gold-700 font-semibold">
+                Divik Tales Management
               </p>
               <h1 className="font-sans tracking-tight text-2xl sm:text-3xl font-bold text-espresso-900">
                 {activeNav.label}

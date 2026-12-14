@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Sparkles, User, Lock, Mail, Phone, ShieldCheck } from 'lucide-react';
+import { User, Lock, Mail, Phone, ShieldCheck } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import { useStore } from '../context/StoreContext';
 import Reveal from '../components/Reveal';
@@ -115,8 +115,7 @@ export default function LoginPage() {
               </p>
             </div>
 
-            <div className="pt-8 border-t border-gold-700/40 text-xs text-gold-300 flex items-center gap-2 relative z-10">
-              <Sparkles className="w-4 h-4" />
+            <div className="pt-8 border-t border-gold-700/40 text-xs text-gold-300 relative z-10">
               <span>18K PVD Anti-Tarnish • Waterproof Jewelry</span>
             </div>
           </div>

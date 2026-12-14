@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { X, ShoppingBag, Heart, Plus, Minus, Sparkles, Droplets, ShieldCheck } from 'lucide-react';
+import { X, ShoppingBag, Heart, Plus, Minus, Droplets, ShieldCheck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import SmartImage from './SmartImage';
 
@@ -84,7 +84,7 @@ export default function QuickViewModal({ product, onClose }) {
 
             <div className="flex flex-wrap gap-2 pt-1 text-[11px] font-semibold text-espresso-800">
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-ivory-200 border border-gold-200">
-                <Sparkles className="w-3 h-3 text-gold-600" /> {product.plating}
+                {product.plating}
               </span>
               <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-ivory-200 border border-gold-200">
                 <Droplets className="w-3 h-3 text-gold-600" /> Waterproof

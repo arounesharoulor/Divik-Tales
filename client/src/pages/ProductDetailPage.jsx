@@ -5,7 +5,6 @@ import {
   Heart,
   Droplets,
   ShieldCheck,
-  Sparkles,
   Plus,
   Minus,
   Star,
@@ -333,7 +332,7 @@ export default function ProductDetailPage() {
           {/* 4-Pillar Trust Grid */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
             {[
-              { icon: Sparkles, label: product.plating },
+              { icon: Award, label: product.plating },
               { icon: Droplets, label: '100% Waterproof' },
               { icon: ShieldCheck, label: product.material },
               { icon: Truck, label: '24-48h Dispatch' },
