@@ -5,6 +5,7 @@ import CartDrawer from './components/CartDrawer';
 import Footer from './components/Footer';
 import Toast from './components/Toast';
 import WelcomeSplash from './components/WelcomeSplash';
+import ScrollProgress from './components/ScrollProgress';
 import HomePage from './pages/HomePage';
 import ShopPage from './pages/ShopPage';
 import ProductDetailPage from './pages/ProductDetailPage';
@@ -30,6 +31,7 @@ function AppContent() {
 
   return (
     <div className="min-h-screen flex flex-col bg-ivory-100 text-espresso-900">
+      <ScrollProgress />
       <WelcomeSplash />
       <Navbar />
       <CartDrawer />
