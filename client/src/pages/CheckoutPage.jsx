@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -30,7 +30,9 @@ export default function CheckoutPage() {
   const [coords, setCoords] = useState(null);
   const [locating, setLocating] = useState(false);
   const [pinningTyped, setPinningTyped] = useState(false);
+  const [locationHint, setLocationHint] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const mapSectionRef = useRef(null);
   const [error, setError] = useState('');
   const [orderConfirmation, setOrderConfirmation] = useState(null);
 
@@ -146,11 +148,13 @@ export default function CheckoutPage() {
       if (bestPos) {
         const acc = bestPos.coords.accuracy || 0;
         if (acc > 5000) {
-          setError(
-            `Your device has no GPS (approximate ISP estimate ±${(acc / 1000).toFixed(0)} km). Search your area/PIN below or press directly on the map to pin your exact doorstep.`
+          setLocationHint(
+            `This device has no GPS (approximate ISP estimate ±${(acc / 1000).toFixed(0)} km). Search your area/PIN below or press directly on the map to pin your exact doorstep.`
           );
           showToast('Search your area/PIN or press on the map for your exact location.');
+          mapSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         } else {
+          setLocationHint('');
           await reverseGeocodeAndFill(
             bestPos.coords.latitude,
             bestPos.coords.longitude,
@@ -543,8 +547,13 @@ export default function CheckoutPage() {
             </div>
 
             {/* Interactive Click-to-Pin Delivery Location Map */}
-            <div className="pt-2">
-              <p className="text-xs font-semibold text-espresso-700 mb-2 flex flex-wrap items-center gap-1.5">
+            <div ref={mapSectionRef} className="pt-2 space-y-2">
+              {locationHint && (
+                <div className="p-3 rounded-xl bg-gold-100/70 border border-gold-300 text-espresso-800 text-xs">
+                  {locationHint}
+                </div>
+              )}
+              <p className="text-xs font-semibold text-espresso-700 flex flex-wrap items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-gold-600" />
                 {coords
                   ? `Pinned Delivery Location (${coords.lat.toFixed(5)}, ${coords.lon.toFixed(5)})`
@@ -552,7 +561,10 @@ export default function CheckoutPage() {
               </p>
               <InteractiveDeliveryMap
                 coords={coords}
-                onPickLocation={(lat, lon) => reverseGeocodeAndFill(lat, lon, 0)}
+                onPickLocation={(lat, lon) => {
+                  setLocationHint('');
+                  reverseGeocodeAndFill(lat, lon, 0);
+                }}
               />
             </div>
           </div>
