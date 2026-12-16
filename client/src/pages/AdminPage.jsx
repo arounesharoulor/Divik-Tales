@@ -1439,23 +1439,36 @@ export default function AdminPage() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <input
-                  required
-                  placeholder="Product Name"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
-                />
-                <input
-                  required
-                  placeholder="SKU (e.g. DT-HR-001)"
-                  value={form.sku}
-                  onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
-                />
+                <div>
+                  <label className="block text-xs text-espresso-700 mb-1.5">
+                    Product Name *
+                  </label>
+                  <input
+                    required
+                    placeholder="e.g. Tulip Satin Bow Clip"
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-espresso-700 mb-1.5">
+                    SKU (Product Code) *
+                  </label>
+                  <input
+                    required
+                    placeholder="e.g. DT-HR-001"
+                    value={form.sku}
+                    onChange={(e) => setForm({ ...form, sku: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                  />
+                </div>
 
                 {/* Category + Add New Category */}
                 <div className="space-y-2">
+                  <label className="block text-xs text-espresso-700">
+                    Category *
+                  </label>
                   <div className="flex gap-2">
                     <select
                       value={form.category}
@@ -1505,6 +1518,9 @@ export default function AdminPage() {
 
                 {/* Variety (Subcategory) + Add New Variety */}
                 <div className="space-y-2">
+                  <label className="block text-xs text-espresso-700">
+                    Variety
+                  </label>
                   <div className="flex gap-2">
                     <select
                       value={form.subcategory}
@@ -1548,36 +1564,56 @@ export default function AdminPage() {
                   )}
                 </div>
 
-                <input
-                  placeholder="Badge (e.g. Bestseller, New Arrival)"
-                  value={form.badge}
-                  onChange={(e) => setForm({ ...form, badge: e.target.value })}
-                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
-                />
-                <input
-                  required
-                  type="number"
-                  placeholder="Selling Price (₹)"
-                  value={form.retailPrice}
-                  onChange={(e) => setForm({ ...form, retailPrice: e.target.value })}
-                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
-                />
-                <input
-                  required
-                  type="number"
-                  placeholder="MRP (₹)"
-                  value={form.mrp}
-                  onChange={(e) => setForm({ ...form, mrp: e.target.value })}
-                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
-                />
-                <input
-                  required
-                  type="number"
-                  placeholder="Stock"
-                  value={form.stock}
-                  onChange={(e) => setForm({ ...form, stock: e.target.value })}
-                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
-                />
+                <div>
+                  <label className="block text-xs text-espresso-700 mb-1.5">
+                    Badge
+                  </label>
+                  <input
+                    placeholder="e.g. Bestseller, New Arrival"
+                    value={form.badge}
+                    onChange={(e) => setForm({ ...form, badge: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-espresso-700 mb-1.5">
+                    Selling Price (₹) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    placeholder="e.g. 399"
+                    value={form.retailPrice}
+                    onChange={(e) => setForm({ ...form, retailPrice: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-espresso-700 mb-1.5">
+                    MRP (₹) *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    placeholder="e.g. 799"
+                    value={form.mrp}
+                    onChange={(e) => setForm({ ...form, mrp: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-espresso-700 mb-1.5">
+                    Stock Quantity *
+                  </label>
+                  <input
+                    required
+                    type="number"
+                    placeholder="e.g. 100"
+                    value={form.stock}
+                    onChange={(e) => setForm({ ...form, stock: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                  />
+                </div>
 
                 {/* Description Preset or Own Custom */}
                 <div className="sm:col-span-2 space-y-2">
