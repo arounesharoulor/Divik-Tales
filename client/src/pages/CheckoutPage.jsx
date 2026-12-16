@@ -28,6 +28,7 @@ export default function CheckoutPage() {
   });
   const [coords, setCoords] = useState(null);
   const [locating, setLocating] = useState(false);
+  const [pinningTyped, setPinningTyped] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [orderConfirmation, setOrderConfirmation] = useState(null);
@@ -48,6 +49,83 @@ export default function CheckoutPage() {
     }
   }, [user]);
 
+  const reverseGeocodeAndFill = async (latitude, longitude, accuracy) => {
+    setCoords({ lat: latitude, lon: longitude, accuracy: Math.round(accuracy || 0) });
+    try {
+      const [nomRes, photonRes, bdcRes] = await Promise.allSettled([
+        fetch(
+          `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`
+        ).then((r) => r.json()),
+        fetch(
+          `https://photon.komoot.io/reverse?lat=${latitude}&lon=${longitude}`
+        ).then((r) => r.json()),
+        fetch(
+          `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
+        ).then((r) => r.json()),
+      ]);
+
+      const nom = nomRes.status === 'fulfilled' ? nomRes.value : {};
+      const photonFeat =
+        photonRes.status === 'fulfilled' ? photonRes.value?.features?.[0]?.properties || {} : {};
+      const bdc = bdcRes.status === 'fulfilled' ? bdcRes.value : {};
+      const addr = nom.address || {};
+
+      const rawParts = [
+        addr.house_number || photonFeat.housenumber,
+        addr.building || photonFeat.name,
+        addr.road || addr.pedestrian || addr.residential || photonFeat.street,
+        addr.neighbourhood || addr.quarter || addr.hamlet,
+        addr.suburb || addr.city_district || photonFeat.district || bdc.locality,
+        addr.village || addr.town,
+      ].filter(Boolean);
+
+      const uniqueStreet = [...new Set(rawParts)].join(', ');
+      const detectedCity =
+        addr.city ||
+        addr.town ||
+        addr.state_district ||
+        photonFeat.city ||
+        bdc.city ||
+        addr.county ||
+        '';
+      const detectedState = addr.state || photonFeat.state || bdc.principalSubdivision || '';
+
+      const pinCandidates = [
+        addr.postcode,
+        photonFeat.postcode,
+        bdc.postcode,
+        nom.display_name?.match(/\b\d{6}\b/)?.[0],
+      ].filter(Boolean);
+      const exactPin =
+        pinCandidates.find((p) => /^\d{6}$/.test(String(p).trim())) || pinCandidates[0] || '';
+
+      setForm((prev) => ({
+        ...prev,
+        street:
+          uniqueStreet ||
+          nom.display_name?.split(',').slice(0, 4).join(', ') ||
+          prev.street,
+        city: detectedCity || prev.city,
+        state: detectedState || prev.state,
+        pincode: exactPin ? String(exactPin).trim() : prev.pincode,
+      }));
+
+      if (accuracy && accuracy > 2000) {
+        showToast(
+          `Approximate desktop IP location (±${(accuracy / 1000).toFixed(1)} km). Enter your 6-digit PIN code or street & click "Pin Typed Address" for exact location.`
+        );
+      } else {
+        showToast(
+          exactPin
+            ? `Exact location & PIN ${exactPin} detected!`
+            : 'Exact location pinned on map!'
+        );
+      }
+    } catch {
+      showToast('Location pinned on map — please verify address fields.');
+    }
+  };
+
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
       setError('Geolocation is not supported by your browser.');
@@ -55,85 +133,112 @@ export default function CheckoutPage() {
     }
     setLocating(true);
     setError('');
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const { latitude, longitude, accuracy } = pos.coords;
-        setCoords({ lat: latitude, lon: longitude, accuracy: Math.round(accuracy || 0) });
-        try {
-          const [nomRes, photonRes, bdcRes] = await Promise.allSettled([
-            fetch(
-              `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`
-            ).then((r) => r.json()),
-            fetch(
-              `https://photon.komoot.io/reverse?lat=${latitude}&lon=${longitude}`
-            ).then((r) => r.json()),
-            fetch(
-              `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
-            ).then((r) => r.json()),
-          ]);
 
-          const nom = nomRes.status === 'fulfilled' ? nomRes.value : {};
-          const photonFeat =
-            photonRes.status === 'fulfilled' ? photonRes.value?.features?.[0]?.properties || {} : {};
-          const bdc = bdcRes.status === 'fulfilled' ? bdcRes.value : {};
-          const addr = nom.address || {};
+    let bestPos = null;
+    let settled = false;
+    let watchId = null;
 
-          const rawParts = [
-            addr.house_number || photonFeat.housenumber,
-            addr.building || photonFeat.name,
-            addr.road || addr.pedestrian || addr.residential || photonFeat.street,
-            addr.neighbourhood || addr.quarter || addr.hamlet,
-            addr.suburb || addr.city_district || photonFeat.district || bdc.locality,
-            addr.village || addr.town,
-          ].filter(Boolean);
+    const finalize = async () => {
+      if (settled) return;
+      settled = true;
+      if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+      if (bestPos) {
+        await reverseGeocodeAndFill(
+          bestPos.coords.latitude,
+          bestPos.coords.longitude,
+          bestPos.coords.accuracy
+        );
+      }
+      setLocating(false);
+    };
 
-          const uniqueStreet = [...new Set(rawParts)].join(', ');
-          const detectedCity =
-            addr.city ||
-            addr.town ||
-            addr.state_district ||
-            photonFeat.city ||
-            bdc.city ||
-            addr.county ||
-            '';
-          const detectedState = addr.state || photonFeat.state || bdc.principalSubdivision || '';
+    const timer = setTimeout(finalize, 3500);
 
-          const pinCandidates = [
-            addr.postcode,
-            photonFeat.postcode,
-            bdc.postcode,
-            nom.display_name?.match(/\b\d{6}\b/)?.[0],
-          ].filter(Boolean);
-          const exactPin =
-            pinCandidates.find((p) => /^\d{6}$/.test(String(p).trim())) || pinCandidates[0] || '';
-
-          setForm((prev) => ({
-            ...prev,
-            street:
-              uniqueStreet ||
-              nom.display_name?.split(',').slice(0, 4).join(', ') ||
-              prev.street,
-            city: detectedCity || prev.city,
-            state: detectedState || prev.state,
-            pincode: exactPin ? String(exactPin).trim() : prev.pincode,
-          }));
-          showToast(
-            exactPin
-              ? `Exact location & PIN ${exactPin} detected!`
-              : 'Exact location pinned on map!'
-          );
-        } catch {
-          showToast('Location pinned on map — please verify address fields.');
-        } finally {
-          setLocating(false);
+    watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        if (!bestPos || (pos.coords.accuracy || Infinity) < (bestPos.coords.accuracy || Infinity)) {
+          bestPos = pos;
+        }
+        if (pos.coords.accuracy && pos.coords.accuracy <= 80) {
+          clearTimeout(timer);
+          finalize();
         }
       },
       () => {
-        setLocating(false);
-        setError('Unable to access your location. Please allow location permission or enter manually.');
+        clearTimeout(timer);
+        if (bestPos) {
+          finalize();
+        } else {
+          settled = true;
+          if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+          setLocating(false);
+          setError('Unable to access your location. Please allow location permission or enter your PIN code.');
+        }
       },
-      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
+  };
+
+  const handlePincodeChange = async (value) => {
+    const cleaned = value.replace(/\D/g, '').slice(0, 6);
+    setForm((prev) => ({ ...prev, pincode: cleaned }));
+    if (cleaned.length !== 6) return;
+
+    try {
+      const [postalRes, nomRes] = await Promise.allSettled([
+        fetch(`https://api.postalpincode.in/pincode/${cleaned}`).then((r) => r.json()),
+        fetch(
+          `https://nominatim.openstreetmap.org/search?format=jsonv2&postalcode=${cleaned}&country=India&limit=1`
+        ).then((r) => r.json()),
+      ]);
+
+      const postOffice =
+        postalRes.status === 'fulfilled' && postalRes.value?.[0]?.Status === 'Success'
+          ? postalRes.value[0].PostOffice?.[0]
+          : null;
+
+      if (postOffice) {
+        setForm((prev) => ({
+          ...prev,
+          city: postOffice.District || prev.city,
+          state: postOffice.State || prev.state,
+        }));
+      }
+
+      if (nomRes.status === 'fulfilled' && Array.isArray(nomRes.value) && nomRes.value[0]) {
+        const hit = nomRes.value[0];
+        setCoords({ lat: Number(hit.lat), lon: Number(hit.lon), accuracy: 0 });
+      }
+      if (postOffice) {
+        showToast(`PIN ${cleaned}: ${postOffice.Name}, ${postOffice.District}`);
+      }
+    } catch {
+      // silent fallback
+    }
+  };
+
+  const handlePinTypedAddress = async () => {
+    const queryParts = [form.street, form.city, form.state, form.pincode, 'India'].filter(Boolean);
+    if (queryParts.length <= 1) {
+      showToast('Enter your street, area, or 6-digit PIN code first.');
+      return;
+    }
+    setPinningTyped(true);
+    try {
+      const q = encodeURIComponent(queryParts.join(', '));
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&q=${q}&limit=1`);
+      const data = await res.json();
+      if (Array.isArray(data) && data[0]) {
+        setCoords({ lat: Number(data[0].lat), lon: Number(data[0].lon), accuracy: 0 });
+        showToast('Exact typed address pinned on map!');
+      } else {
+        showToast('Could not match that exact street; try entering your 6-digit PIN code.');
+      }
+    } catch {
+      showToast('Unable to look up address right now.');
+    } finally {
+      setPinningTyped(false);
+    }
   };
 
   const shippingFee = cartSubtotal >= 999 ? 0 : 79;
@@ -353,15 +458,26 @@ export default function CheckoutPage() {
           <div className="bg-ivory-50 border border-gold-200 rounded-2xl p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="font-serif text-2xl font-bold text-espresso-900">Shipping Details</h2>
-              <button
-                type="button"
-                onClick={handleUseCurrentLocation}
-                disabled={locating}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gold-100 hover:bg-gold-200 text-gold-800 border border-gold-300 text-xs font-bold transition-colors"
-              >
-                <LocateFixed className={`w-3.5 h-3.5 ${locating ? 'animate-spin' : ''}`} />
-                {locating ? 'Detecting...' : 'Use Current Location'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handlePinTypedAddress}
+                  disabled={pinningTyped}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-ivory-100 hover:bg-ivory-200 text-espresso-800 border border-gold-300 text-xs transition-colors"
+                >
+                  <MapPin className="w-3.5 h-3.5 text-gold-600" />
+                  {pinningTyped ? 'Finding...' : 'Pin Typed Address'}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleUseCurrentLocation}
+                  disabled={locating}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-gold-100 hover:bg-gold-200 text-gold-800 border border-gold-300 text-xs font-bold transition-colors"
+                >
+                  <LocateFixed className={`w-3.5 h-3.5 ${locating ? 'animate-spin' : ''}`} />
+                  {locating ? 'Detecting...' : 'Use Current Location'}
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -389,9 +505,9 @@ export default function CheckoutPage() {
               />
               <input
                 required
-                placeholder="PIN Code"
+                placeholder="PIN Code (6 digits)"
                 value={form.pincode}
-                onChange={(e) => setForm({ ...form, pincode: e.target.value })}
+                onChange={(e) => handlePincodeChange(e.target.value)}
                 className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
               />
             </div>
@@ -423,11 +539,15 @@ export default function CheckoutPage() {
 
             {/* Live Delivery Location Map */}
             <div className="pt-2">
-              <p className="text-xs font-semibold text-espresso-700 mb-2 flex items-center gap-1.5">
+              <p className="text-xs font-semibold text-espresso-700 mb-2 flex flex-wrap items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-gold-600" />
                 {coords
-                  ? `Pinned Delivery Location (${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)})`
-                  : 'Delivery Location Map (Click "Use Current Location" to pin your address)'}
+                  ? `Pinned Delivery Location (${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)})${
+                      coords.accuracy > 2000
+                        ? ` — Approx. desktop IP (±${(coords.accuracy / 1000).toFixed(1)} km); type your PIN/street & click "Pin Typed Address"`
+                        : ''
+                    }`
+                  : 'Delivery Location Map (Click "Use Current Location" or enter your 6-digit PIN code)'}
               </p>
               <div className="w-full h-48 rounded-2xl overflow-hidden border border-gold-200 bg-ivory-200">
                 <iframe
