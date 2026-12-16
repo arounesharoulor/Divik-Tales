@@ -13,7 +13,6 @@ import orderRoutes from './routes/orders.js';
 import subscriberRoutes from './routes/subscribers.js';
 import reviewRoutes from './routes/reviews.js';
 import categoryRoutes from './routes/categories.js';
-import categoryRoutes from './routes/categories.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -57,7 +56,6 @@ app.use('/api/auth', authRoutes);
 app.use('/api/orders', orderRoutes);
 app.use('/api/subscribers', subscriberRoutes);
 app.use('/api/reviews', reviewRoutes);
-app.use('/api/categories', categoryRoutes);
 app.use('/api/categories', categoryRoutes);
 
 // Serve built React frontend in production when client/dist exists
