@@ -98,6 +98,8 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [spotlightIndex, setSpotlightIndex] = useState(0);
   const [spotlightPaused, setSpotlightPaused] = useState(false);
+  const [stylePage, setStylePage] = useState(0);
+  const [stylePaused, setStylePaused] = useState(false);
   const [heroWordIndex, setHeroWordIndex] = useState(0);
   const heroRef = useRef(null);
 
@@ -158,6 +160,16 @@ export default function HomePage() {
     return () => clearInterval(t);
   }, [spotlightPaused, categories.length]);
 
+  const totalStylePages = Math.ceil(CATEGORY_CARDS.length / 4);
+  useEffect(() => {
+    if (stylePaused || totalStylePages <= 1) return undefined;
+    const t = setInterval(() => {
+      setStylePage((prev) => (prev + 1) % totalStylePages);
+    }, 4500);
+    return () => clearInterval(t);
+  }, [stylePaused, totalStylePages]);
+  const visibleStyleCards = CATEGORY_CARDS.slice(stylePage * 4, stylePage * 4 + 4);
+
   const activeSpotlight = categories[spotlightIndex % categories.length] || categories[0];
   const spotlightMeta =
     CATEGORY_CARDS.find((c) => c.name === activeSpotlight?.name) || CATEGORY_CARDS[0];
@@ -171,6 +183,26 @@ export default function HomePage() {
 
   return (
     <div className="overflow-x-hidden">
+      {/* Top Scrolling Category & Variety Marquee */}
+      <div className="bg-espresso-900 text-gold-300 py-2.5 border-b border-gold-600/40 overflow-hidden">
+        <div className="animate-marquee text-xs font-semibold tracking-[0.18em] uppercase">
+          {[...Array(2)].map((_, idx) => (
+            <div key={idx} className="flex items-center gap-8 px-4">
+              {categories.map((cat) => (
+                <Link
+                  key={`${idx}-${cat.name}`}
+                  to={`/shop?category=${encodeURIComponent(cat.name)}`}
+                  className="hover:text-ivory-50 transition-colors whitespace-nowrap"
+                >
+                  ✦ {cat.name}
+                  {cat.varieties?.length ? `: ${cat.varieties.join(' • ')}` : ''}
+                </Link>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
+
       {/* Hero Section */}
       <section
         ref={heroRef}
@@ -257,21 +289,6 @@ export default function HomePage() {
             </motion.div>
           </div>
         </div>
-
-        {/* Scrolling Luxury Marquee */}
-        <div className="bg-espresso-900 text-gold-300 py-2.5 border-t border-gold-600/40 overflow-hidden">
-          <div className="animate-marquee text-xs font-semibold tracking-[0.22em] uppercase">
-            {[...Array(2)].map((_, idx) => (
-              <div key={idx} className="flex items-center gap-8 px-4">
-                <span>✦ 18K PVD Gold Plated</span>
-                <span>✦ 316L Surgical Stainless Steel</span>
-                <span>✦ 100% Waterproof &amp; Sweatproof</span>
-                <span>✦ Hypoallergenic &amp; Skin-Safe</span>
-                <span>✦ Free Pan-India Shipping ₹999+</span>
-              </div>
-            ))}
-          </div>
-        </div>
       </section>
 
       {/* Trust Strip */}
@@ -295,31 +312,58 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Shop By Category (Arched Luxury Frames) */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+      {/* Shop By Category (Auto-Rotating Arched Luxury Frames) */}
+      <section
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16"
+        onMouseEnter={() => setStylePaused(true)}
+        onMouseLeave={() => setStylePaused(false)}
+      >
         <Reveal>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <p className="text-xs uppercase tracking-[0.22em] text-gold-700 font-semibold">
-                Curated Categories
+                Curated Categories • Auto-Changing
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl font-bold text-espresso-900 mt-1">
                 Shop by Jewelry Style
               </h2>
             </div>
-            <Link
-              to="/shop"
-              className="text-xs font-bold uppercase tracking-wider text-gold-700 hover:text-espresso-900 inline-flex items-center gap-1"
-            >
-              View All Categories <ArrowRight className="w-3.5 h-3.5" />
-            </Link>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                {[...Array(totalStylePages)].map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setStylePage(idx)}
+                    aria-label={`Show category page ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      stylePage === idx ? 'w-6 bg-espresso-900' : 'w-2 bg-gold-300 hover:bg-gold-500'
+                    }`}
+                  />
+                ))}
+              </div>
+              <Link
+                to="/shop"
+                className="text-xs font-bold uppercase tracking-wider text-gold-700 hover:text-espresso-900 inline-flex items-center gap-1"
+              >
+                View All Categories <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
           </div>
         </Reveal>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
-          {CATEGORY_CARDS.map((cat, idx) => (
-            <Reveal key={cat.name} delay={idx * 50}>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={stylePage}
+            initial={{ opacity: 0, x: 28 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -28 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-2 lg:grid-cols-4 gap-5"
+          >
+            {visibleStyleCards.map((cat) => (
               <Link
+                key={cat.name}
                 to={`/shop?category=${encodeURIComponent(cat.name)}`}
                 className="group block bg-ivory-50 border border-gold-200/80 rounded-t-[80px] rounded-b-2xl p-3 text-center hover:shadow-gold hover:border-gold-400 hover:-translate-y-1.5 transition-all duration-500"
               >
@@ -335,9 +379,9 @@ export default function HomePage() {
                 </h3>
                 <p className="text-[11px] text-espresso-600">{cat.tagline}</p>
               </Link>
-            </Reveal>
-          ))}
-        </div>
+            ))}
+          </motion.div>
+        </AnimatePresence>
       </section>
 
       {/* Auto-Changing Category & Variety Showcase (includes Men Accessories) */}
