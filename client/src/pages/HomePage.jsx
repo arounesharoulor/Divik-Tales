@@ -184,18 +184,23 @@ export default function HomePage() {
   return (
     <div className="overflow-x-hidden">
       {/* Top Scrolling Category & Variety Marquee */}
-      <div className="bg-espresso-900 text-gold-300 py-2.5 border-b border-gold-600/40 overflow-hidden">
-        <div className="animate-marquee text-xs font-semibold tracking-[0.18em] uppercase">
+      <div className="bg-gradient-to-r from-ivory-100 via-gold-100/60 to-rose-50/60 text-espresso-800 py-2 border-b border-gold-200/80 overflow-hidden">
+        <div className="animate-marquee text-[11px] tracking-[0.18em] uppercase">
           {[...Array(2)].map((_, idx) => (
             <div key={idx} className="flex items-center gap-8 px-4">
               {categories.map((cat) => (
                 <Link
                   key={`${idx}-${cat.name}`}
                   to={`/shop?category=${encodeURIComponent(cat.name)}`}
-                  className="hover:text-ivory-50 transition-colors whitespace-nowrap"
+                  className="hover:text-gold-700 transition-colors whitespace-nowrap inline-flex items-center gap-2"
                 >
-                  ✦ {cat.name}
-                  {cat.varieties?.length ? `: ${cat.varieties.join(' • ')}` : ''}
+                  <span className="text-gold-600">✦</span>
+                  <span className="text-espresso-900">{cat.name}</span>
+                  {cat.varieties?.length > 0 && (
+                    <span className="text-espresso-600">
+                      : {cat.varieties.join(' • ')}
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>
