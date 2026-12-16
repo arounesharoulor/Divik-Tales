@@ -312,81 +312,9 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Shop By Category (Auto-Rotating Arched Luxury Frames) */}
-      <section
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16"
-        onMouseEnter={() => setStylePaused(true)}
-        onMouseLeave={() => setStylePaused(false)}
-      >
-        <Reveal>
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
-            <div>
-              <p className="text-xs uppercase tracking-[0.22em] text-gold-700 font-semibold">
-                Curated Categories • Auto-Changing
-              </p>
-              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-espresso-900 mt-1">
-                Shop by Jewelry Style
-              </h2>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-1.5">
-                {[...Array(totalStylePages)].map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => setStylePage(idx)}
-                    aria-label={`Show category page ${idx + 1}`}
-                    className={`h-2 rounded-full transition-all duration-300 ${
-                      stylePage === idx ? 'w-6 bg-espresso-900' : 'w-2 bg-gold-300 hover:bg-gold-500'
-                    }`}
-                  />
-                ))}
-              </div>
-              <Link
-                to="/shop"
-                className="text-xs font-bold uppercase tracking-wider text-gold-700 hover:text-espresso-900 inline-flex items-center gap-1"
-              >
-                View All Categories <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-            </div>
-          </div>
-        </Reveal>
-
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={stylePage}
-            initial={{ opacity: 0, x: 28 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: -28 }}
-            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
-            className="grid grid-cols-2 lg:grid-cols-4 gap-5"
-          >
-            {visibleStyleCards.map((cat) => (
-              <Link
-                key={cat.name}
-                to={`/shop?category=${encodeURIComponent(cat.name)}`}
-                className="group block bg-ivory-50 border border-gold-200/80 rounded-t-[80px] rounded-b-2xl p-3 text-center hover:shadow-gold hover:border-gold-400 hover:-translate-y-1.5 transition-all duration-500"
-              >
-                <div className="aspect-square rounded-t-[70px] rounded-b-xl overflow-hidden bg-ivory-200 mb-3">
-                  <SmartImage
-                    src={cat.image}
-                    alt={cat.name}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                  />
-                </div>
-                <h3 className="font-serif text-lg font-bold text-espresso-900 group-hover:text-gold-700">
-                  {cat.name}
-                </h3>
-                <p className="text-[11px] text-espresso-600">{cat.tagline}</p>
-              </Link>
-            ))}
-          </motion.div>
-        </AnimatePresence>
-      </section>
-
       {/* Auto-Changing Category & Variety Showcase (includes Men Accessories) */}
       <section
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16"
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16"
         onMouseEnter={() => setSpotlightPaused(true)}
         onMouseLeave={() => setSpotlightPaused(false)}
       >
@@ -514,6 +442,78 @@ export default function HomePage() {
             </motion.div>
           </AnimatePresence>
         </div>
+      </section>
+
+      {/* Shop By Category (Auto-Rotating Arched Luxury Frames) */}
+      <section
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16"
+        onMouseEnter={() => setStylePaused(true)}
+        onMouseLeave={() => setStylePaused(false)}
+      >
+        <Reveal>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
+            <div>
+              <p className="text-xs uppercase tracking-[0.22em] text-gold-700 font-semibold">
+                Curated Categories • Auto-Changing
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-espresso-900 mt-1">
+                Shop by Jewelry Style
+              </h2>
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="flex items-center gap-1.5">
+                {[...Array(totalStylePages)].map((_, idx) => (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => setStylePage(idx)}
+                    aria-label={`Show category page ${idx + 1}`}
+                    className={`h-2 rounded-full transition-all duration-300 ${
+                      stylePage === idx ? 'w-6 bg-espresso-900' : 'w-2 bg-gold-300 hover:bg-gold-500'
+                    }`}
+                  />
+                ))}
+              </div>
+              <Link
+                to="/shop"
+                className="text-xs font-bold uppercase tracking-wider text-gold-700 hover:text-espresso-900 inline-flex items-center gap-1"
+              >
+                View All Categories <ArrowRight className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+          </div>
+        </Reveal>
+
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={stylePage}
+            initial={{ opacity: 0, x: 28 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -28 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="grid grid-cols-2 lg:grid-cols-4 gap-5"
+          >
+            {visibleStyleCards.map((cat) => (
+              <Link
+                key={cat.name}
+                to={`/shop?category=${encodeURIComponent(cat.name)}`}
+                className="group block bg-ivory-50 border border-gold-200/80 rounded-t-[80px] rounded-b-2xl p-3 text-center hover:shadow-gold hover:border-gold-400 hover:-translate-y-1.5 transition-all duration-500"
+              >
+                <div className="aspect-square rounded-t-[70px] rounded-b-xl overflow-hidden bg-ivory-200 mb-3">
+                  <SmartImage
+                    src={cat.image}
+                    alt={cat.name}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                  />
+                </div>
+                <h3 className="font-serif text-lg font-bold text-espresso-900 group-hover:text-gold-700">
+                  {cat.name}
+                </h3>
+                <p className="text-[11px] text-espresso-600">{cat.tagline}</p>
+              </Link>
+            ))}
+          </motion.div>
+        </AnimatePresence>
       </section>
 
       {/* Interactive Occasion Mood Tabs + Product Showcase */}
