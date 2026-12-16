@@ -5,32 +5,42 @@ import { apiFetch } from '../utils/api';
 import ProductCard from '../components/ProductCard';
 import Reveal from '../components/Reveal';
 
-const CATEGORIES = [
-  { name: 'All', icon: '✦' },
-  { name: 'Necklaces', icon: '📿' },
-  { name: 'Bracelets', icon: '✨' },
-  { name: 'Earrings', icon: '💫' },
-  { name: 'Rings', icon: '💍' },
-  { name: 'Anklets', icon: '🌸' },
-  { name: 'Waist Chains', icon: '👑' },
-  { name: 'Watches', icon: '⌚' },
-  { name: 'Festive Rakhi', icon: '🎀' },
+const FALLBACK_CATEGORIES = [
+  { name: 'Hair Accessories', varieties: ['Tulip Bow', 'Hair Vines', 'Korean Tips', 'Tulip Band', 'Korean Clips'] },
+  { name: 'Watch', varieties: ['Traditional Wear', 'Occasional Wear'] },
+  { name: 'Earrings', varieties: ['Western Earrings', 'Studs', 'Ball Back Studs', 'Ear Climbers', 'Hoop Earrings', 'Ear Cuff', 'Non Piercing Studs'] },
+  { name: 'Necklaces', varieties: ['Pendant', 'Western Chain', 'Charm Necklace', 'Double Layer Chain'] },
+  { name: 'Bracelets', varieties: ['Kada', 'Hand Cuff', 'Charm Bracelet'] },
+  { name: 'Anklets', varieties: [] },
+  { name: 'Men Accessories', varieties: ['Studs', 'Hoop'] },
+  { name: 'Phone Charms', varieties: [] },
 ];
 
 export default function ShopPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState(FALLBACK_CATEGORIES);
   const [loading, setLoading] = useState(true);
 
   const category = searchParams.get('category') || 'All';
+  const variety = searchParams.get('subcategory') || 'All';
   const search = searchParams.get('search') || '';
   const maxPrice = searchParams.get('maxPrice') || '';
   const sort = searchParams.get('sort') || 'featured';
 
   useEffect(() => {
+    apiFetch('/categories')
+      .then((res) => {
+        if (Array.isArray(res) && res.length > 0) setCategories(res);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
     setLoading(true);
     const params = new URLSearchParams();
     if (category && category !== 'All') params.set('category', category);
+    if (variety && variety !== 'All') params.set('subcategory', variety);
     if (search) params.set('search', search);
     if (maxPrice) params.set('maxPrice', maxPrice);
     if (sort) params.set('sort', sort);
@@ -39,7 +49,7 @@ export default function ShopPage() {
       .then((res) => setProducts(res.products || []))
       .catch(() => setProducts([]))
       .finally(() => setLoading(false));
-  }, [category, search, maxPrice, sort]);
+  }, [category, variety, search, maxPrice, sort]);
 
   const updateParam = (key, value) => {
     const next = new URLSearchParams(searchParams);
@@ -48,8 +58,14 @@ export default function ShopPage() {
     } else {
       next.set(key, value);
     }
+    if (key === 'category') {
+      next.delete('subcategory');
+    }
     setSearchParams(next);
   };
+
+  const activeCategoryObj = categories.find((c) => c.name === category);
+  const varieties = activeCategoryObj?.varieties || [];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
@@ -65,6 +81,7 @@ export default function ShopPage() {
             </h1>
             <p className="text-sm text-espresso-600 mt-1">
               Showing {products.length} {products.length === 1 ? 'piece' : 'pieces'}
+              {variety !== 'All' ? ` • ${variety}` : ''}
             </p>
           </div>
 
@@ -84,30 +101,50 @@ export default function ShopPage() {
         </div>
       </Reveal>
 
-      {/* Animated Wrapping Category Pills + Search Bar (Zero Scrollbar) */}
+      {/* Category Pills + Variety Sub-pills */}
       <div className="py-6 space-y-4">
         <div className="flex flex-wrap items-center gap-2.5">
-          {CATEGORIES.map((cat) => {
-            const active = category === cat.name;
+          {['All', ...categories.map((c) => c.name)].map((catName) => {
+            const active = category === catName;
             return (
               <button
-                key={cat.name}
+                key={catName}
                 type="button"
-                onClick={() => updateParam('category', cat.name)}
-                className={`group px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-300 border inline-flex items-center gap-1.5 hover:-translate-y-0.5 ${
+                onClick={() => updateParam('category', catName)}
+                className={`px-4 py-2 rounded-full text-xs font-semibold whitespace-nowrap transition-all duration-300 border hover:-translate-y-0.5 ${
                   active
                     ? 'bg-gradient-to-r from-espresso-900 to-espresso-800 text-gold-200 border-gold-500 shadow-gold scale-[1.03]'
                     : 'bg-ivory-50 text-espresso-800 border-gold-200 hover:border-gold-400 hover:bg-ivory-200/70'
                 }`}
               >
-                <span className="transition-transform duration-300 group-hover:scale-125">
-                  {cat.icon}
-                </span>
-                <span>{cat.name}</span>
+                {catName}
               </button>
             );
           })}
         </div>
+
+        {/* Variety Pills when a category with varieties is selected */}
+        {varieties.length > 0 && (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            <span className="text-[11px] uppercase tracking-wider text-espresso-600 mr-1">
+              Variety:
+            </span>
+            {['All', ...varieties].map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => updateParam('subcategory', v)}
+                className={`px-3.5 py-1 rounded-full text-[11px] border transition-colors ${
+                  variety === v
+                    ? 'bg-gold-500 text-espresso-900 border-gold-600'
+                    : 'bg-ivory-100 text-espresso-700 border-gold-200 hover:border-gold-400'
+                }`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+        )}
 
         <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
           <div className="relative flex-1 min-w-[220px] max-w-sm">
@@ -147,7 +184,7 @@ export default function ShopPage() {
 
       {/* Product Grid */}
       {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-6">
           {[...Array(8)].map((_, i) => (
             <div key={i} className="h-80 rounded-3xl bg-ivory-200 animate-pulse" />
           ))}
@@ -156,7 +193,7 @@ export default function ShopPage() {
         <div className="text-center py-20 bg-ivory-50 rounded-3xl border border-gold-200">
           <h3 className="font-serif text-2xl font-bold text-espresso-900">No jewelry found</h3>
           <p className="text-sm text-espresso-600 mt-1">
-            Try clearing your search or selecting another category.
+            Try clearing your search or selecting another category or variety.
           </p>
           <button
             type="button"

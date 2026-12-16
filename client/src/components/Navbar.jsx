@@ -5,12 +5,13 @@ import { useStore } from '../context/StoreContext';
 
 const NAV_CATEGORIES = [
   { label: 'All Jewelry', to: '/shop' },
+  { label: 'Hair Accessories', to: '/shop?category=Hair%20Accessories' },
   { label: 'Necklaces', to: '/shop?category=Necklaces' },
   { label: 'Bracelets', to: '/shop?category=Bracelets' },
   { label: 'Earrings', to: '/shop?category=Earrings' },
-  { label: 'Rings', to: '/shop?category=Rings' },
-  { label: 'Anklets', to: '/shop?category=Anklets' },
-  { label: 'More', to: '/shop?category=Watches' },
+  { label: 'Watch', to: '/shop?category=Watch' },
+  { label: 'Men', to: '/shop?category=Men%20Accessories' },
+  { label: 'Phone Charms', to: '/shop?category=Phone%20Charms' },
 ];
 
 export default function Navbar() {

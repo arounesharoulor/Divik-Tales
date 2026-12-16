@@ -17,24 +17,29 @@ import Reveal from '../components/Reveal';
 
 const CATEGORY_CARDS = [
   {
+    name: 'Hair Accessories',
+    tagline: 'Tulip Bow, Vines & Clips',
+    image: 'https://images.unsplash.com/photo-1599643477877-530eb83abc8e?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Watch',
+    tagline: 'Traditional & Occasional',
+    image: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=600&q=80',
+  },
+  {
+    name: 'Earrings',
+    tagline: 'Western, Studs & Hoops',
+    image: 'https://images.unsplash.com/photo-1630019852942-f89202989a59?auto=format&fit=crop&w=600&q=80',
+  },
+  {
     name: 'Necklaces',
-    tagline: 'Clover & Layered',
+    tagline: 'Pendant & Western Chain',
     image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=600&q=80',
   },
   {
     name: 'Bracelets',
-    tagline: 'Kada & Tulip',
+    tagline: 'Kada, Hand Cuff & Charm',
     image: 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    name: 'Earrings',
-    tagline: 'Hoops, Studs & Cuffs',
-    image: 'https://images.unsplash.com/photo-1630019852942-f89202989a59?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    name: 'Rings',
-    tagline: 'Solitaire & Stack',
-    image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=600&q=80',
   },
   {
     name: 'Anklets',
@@ -42,18 +47,13 @@ const CATEGORY_CARDS = [
     image: 'https://images.unsplash.com/photo-1601121141797-c2d4222ef7ed?auto=format&fit=crop&w=600&q=80',
   },
   {
-    name: 'Waist Chains',
-    tagline: 'Minimal Kamarbandh',
-    image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=600&q=80',
+    name: 'Men Accessories',
+    tagline: 'Studs & Hoops',
+    image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=600&q=80',
   },
   {
-    name: 'Watches',
-    tagline: 'Pearl Link Dials',
-    image: 'https://images.unsplash.com/photo-1524592094714-0f0654e20314?auto=format&fit=crop&w=600&q=80',
-  },
-  {
-    name: 'Festive Rakhi',
-    tagline: 'Lumba & Kundan Sets',
+    name: 'Phone Charms',
+    tagline: 'Beaded & Pearl Charms',
     image: 'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&w=600&q=80',
   },
 ];

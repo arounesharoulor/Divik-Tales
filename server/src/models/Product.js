@@ -16,16 +16,7 @@ const productSchema = new mongoose.Schema(
     category: {
       type: String,
       required: true,
-      enum: [
-        'Necklaces',
-        'Bracelets',
-        'Earrings',
-        'Anklets',
-        'Rings',
-        'Waist Chains',
-        'Watches',
-        'Festive Rakhi',
-      ],
+      trim: true,
     },
     subcategory: { type: String, default: 'Everyday', trim: true },
     description: { type: String, required: true },

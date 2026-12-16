@@ -27,15 +27,23 @@ import { apiFetch } from '../utils/api';
 import { useStore } from '../context/StoreContext';
 import SmartImage from '../components/SmartImage';
 
-const CATEGORIES = [
+const DEFAULT_CATEGORY_LIST = [
+  'Hair Accessories',
+  'Watch',
+  'Earrings',
   'Necklaces',
   'Bracelets',
-  'Earrings',
   'Anklets',
-  'Rings',
-  'Waist Chains',
-  'Watches',
-  'Festive Rakhi',
+  'Men Accessories',
+  'Phone Charms',
+];
+
+const DESCRIPTION_PRESETS = [
+  '18K PVD gold-plated 316L anti-tarnish stainless steel jewelry. Waterproof, sweatproof, and skin-safe for everyday elegance.',
+  'Handcrafted traditional & occasional wear piece with lustrous finish and secure clasp.',
+  'Lightweight western statement piece designed for effortless day-to-night styling.',
+  'Minimalist gift-ready accessory crafted for comfort, durability, and timeless shine.',
+  'Own (Write Custom Description)',
 ];
 
 const STATUS_COLORS = {
@@ -58,10 +66,16 @@ export default function AdminPage() {
   const [hoveredDay, setHoveredDay] = useState(null);
 
   const [products, setProducts] = useState([]);
+  const [categories, setCategories] = useState([]);
   const [orders, setOrders] = useState([]);
   const [customers, setCustomers] = useState([]);
   const [reviews, setReviews] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
+
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [newVarietyName, setNewVarietyName] = useState('');
+  const [showAddCat, setShowAddCat] = useState(false);
+  const [showAddVar, setShowAddVar] = useState(false);
 
   const [orderSearch, setOrderSearch] = useState('');
   const [orderStatusFilter, setOrderStatusFilter] = useState('All');
@@ -72,12 +86,14 @@ export default function AdminPage() {
   const [form, setForm] = useState({
     name: '',
     sku: '',
-    category: 'Necklaces',
+    category: 'Hair Accessories',
+    subcategory: 'Tulip Bow',
     retailPrice: 399,
     mrp: 799,
     stock: 100,
     badge: 'New Arrival',
-    description: '18K PVD gold-plated 316L anti-tarnish stainless steel jewelry.',
+    descriptionOption: DESCRIPTION_PRESETS[0],
+    customDescription: '',
     images: [],
   });
   const [creating, setCreating] = useState(false);
@@ -86,6 +102,7 @@ export default function AdminPage() {
     setRefreshing(true);
     await Promise.all([
       apiFetch('/products?limit=100').then((res) => setProducts(res.products || [])).catch(() => {}),
+      apiFetch('/categories').then((res) => setCategories(Array.isArray(res) ? res : [])).catch(() => {}),
       apiFetch('/orders').then((res) => setOrders(Array.isArray(res) ? res : [])).catch(() => {}),
       apiFetch('/auth/customers').then((res) => setCustomers(Array.isArray(res) ? res : [])).catch(() => {}),
       apiFetch('/reviews').then((res) => setReviews(Array.isArray(res) ? res : [])).catch(() => {}),
@@ -155,12 +172,54 @@ export default function AdminPage() {
     }));
   };
 
+  const handleAddCategory = async () => {
+    if (!newCategoryName.trim()) return;
+    try {
+      const created = await apiFetch('/categories', {
+        method: 'POST',
+        body: JSON.stringify({ name: newCategoryName.trim() }),
+      });
+      setNewCategoryName('');
+      setShowAddCat(false);
+      await loadAll();
+      setForm((prev) => ({ ...prev, category: created.name, subcategory: created.varieties?.[0] || '' }));
+      showToast(`Category "${created.name}" added!`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
+  const handleAddVariety = async () => {
+    const selectedCat = categories.find((c) => c.name === form.category);
+    if (!selectedCat || !newVarietyName.trim()) return;
+    try {
+      const updated = await apiFetch(`/categories/${selectedCat._id}/variety`, {
+        method: 'POST',
+        body: JSON.stringify({ variety: newVarietyName.trim() }),
+      });
+      setNewVarietyName('');
+      setShowAddVar(false);
+      await loadAll();
+      setForm((prev) => ({ ...prev, subcategory: newVarietyName.trim() }));
+      showToast(`Variety "${updated.varieties[updated.varieties.length - 1]}" added to ${updated.name}!`);
+    } catch (err) {
+      showToast(err.message);
+    }
+  };
+
   const handleCreateProduct = async (e) => {
     e.preventDefault();
     if (form.images.length === 0) {
       showToast('Please upload at least 1 product photo.');
       return;
     }
+    const isCustomDesc = form.descriptionOption === 'Own (Write Custom Description)';
+    const finalDescription = isCustomDesc ? form.customDescription.trim() : form.descriptionOption;
+    if (!finalDescription || finalDescription.length < 5) {
+      showToast('Please enter a product description.');
+      return;
+    }
+
     setCreating(true);
     try {
       const slug = form.name
@@ -170,7 +229,12 @@ export default function AdminPage() {
       await apiFetch('/products', {
         method: 'POST',
         body: JSON.stringify({
-          ...form,
+          name: form.name,
+          sku: form.sku,
+          category: form.category,
+          subcategory: form.subcategory || 'Everyday',
+          badge: form.badge,
+          description: finalDescription,
           slug: `${slug}-${Date.now().toString().slice(-4)}`,
           images: form.images,
           retailPrice: Number(form.retailPrice),
@@ -180,17 +244,13 @@ export default function AdminPage() {
         }),
       });
       showToast('New jewelry piece added to catalog!');
-      setForm({
+      setForm((prev) => ({
+        ...prev,
         name: '',
         sku: '',
-        category: 'Necklaces',
-        retailPrice: 399,
-        mrp: 799,
-        stock: 100,
-        badge: 'New Arrival',
-        description: '18K PVD gold-plated 316L anti-tarnish stainless steel jewelry.',
+        customDescription: '',
         images: [],
-      });
+      }));
       await loadAll();
       setTab('catalog');
     } catch (err) {
@@ -390,8 +450,13 @@ export default function AdminPage() {
   });
   const maxDayPieces = Math.max(1, ...last7DaysChart.map((d) => d.pieces));
 
+  const categoryNames =
+    categories.length > 0 ? categories.map((c) => c.name) : DEFAULT_CATEGORY_LIST;
+  const activeCatObj = categories.find((c) => c.name === form.category);
+  const activeVarieties = activeCatObj?.varieties || [];
+
   // Analytics: Category Breakdown
-  const categoryStats = CATEGORIES.map((cat) => {
+  const categoryStats = categoryNames.map((cat) => {
     const items = products.filter((p) => p.category === cat);
     const totalStock = items.reduce((s, p) => s + (p.stock ?? 0), 0);
     return { name: cat, count: items.length, totalStock };
@@ -1383,22 +1448,106 @@ export default function AdminPage() {
                 />
                 <input
                   required
-                  placeholder="SKU (e.g. DT-NCK-099)"
+                  placeholder="SKU (e.g. DT-HR-001)"
                   value={form.sku}
                   onChange={(e) => setForm({ ...form, sku: e.target.value })}
                   className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
                 />
-                <select
-                  value={form.category}
-                  onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
+
+                {/* Category + Add New Category */}
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <select
+                      value={form.category}
+                      onChange={(e) => {
+                        const nextCat = e.target.value;
+                        const found = categories.find((c) => c.name === nextCat);
+                        setForm({
+                          ...form,
+                          category: nextCat,
+                          subcategory: found?.varieties?.[0] || '',
+                        });
+                      }}
+                      className="flex-1 px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                    >
+                      {categoryNames.map((c) => (
+                        <option key={c} value={c}>
+                          {c}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddCat((v) => !v)}
+                      className="px-3.5 py-2 rounded-xl bg-ivory-200 hover:bg-gold-200 border border-gold-300 text-xs text-espresso-900 whitespace-nowrap"
+                    >
+                      + Category
+                    </button>
+                  </div>
+                  {showAddCat && (
+                    <div className="flex gap-2">
+                      <input
+                        placeholder="New Category Name..."
+                        value={newCategoryName}
+                        onChange={(e) => setNewCategoryName(e.target.value)}
+                        className="flex-1 px-3 py-2 rounded-xl bg-ivory-100 border border-gold-300 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddCategory}
+                        className="px-3.5 py-2 rounded-xl bg-espresso-900 text-ivory-100 text-xs"
+                      >
+                        Save
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {/* Variety (Subcategory) + Add New Variety */}
+                <div className="space-y-2">
+                  <div className="flex gap-2">
+                    <select
+                      value={form.subcategory}
+                      onChange={(e) => setForm({ ...form, subcategory: e.target.value })}
+                      className="flex-1 px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                    >
+                      {activeVarieties.length === 0 ? (
+                        <option value="Everyday">Everyday</option>
+                      ) : (
+                        activeVarieties.map((v) => (
+                          <option key={v} value={v}>
+                            {v}
+                          </option>
+                        ))
+                      )}
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddVar((v) => !v)}
+                      className="px-3.5 py-2 rounded-xl bg-ivory-200 hover:bg-gold-200 border border-gold-300 text-xs text-espresso-900 whitespace-nowrap"
+                    >
+                      + Variety
+                    </button>
+                  </div>
+                  {showAddVar && (
+                    <div className="flex gap-2">
+                      <input
+                        placeholder={`New variety in ${form.category}...`}
+                        value={newVarietyName}
+                        onChange={(e) => setNewVarietyName(e.target.value)}
+                        className="flex-1 px-3 py-2 rounded-xl bg-ivory-100 border border-gold-300 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleAddVariety}
+                        className="px-3.5 py-2 rounded-xl bg-espresso-900 text-ivory-100 text-xs"
+                      >
+                        Save
+                      </button>
+                    </div>
+                  )}
+                </div>
+
                 <input
                   placeholder="Badge (e.g. Bestseller, New Arrival)"
                   value={form.badge}
@@ -1429,13 +1578,34 @@ export default function AdminPage() {
                   onChange={(e) => setForm({ ...form, stock: e.target.value })}
                   className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
                 />
-                <input
-                  required
-                  placeholder="Short Description"
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                  className="px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
-                />
+
+                {/* Description Preset or Own Custom */}
+                <div className="sm:col-span-2 space-y-2">
+                  <label className="block text-xs text-espresso-700">
+                    Product Description Option *
+                  </label>
+                  <select
+                    value={form.descriptionOption}
+                    onChange={(e) => setForm({ ...form, descriptionOption: e.target.value })}
+                    className="w-full px-4 py-3 rounded-xl bg-ivory-100 border border-gold-200 text-sm focus:outline-none focus:border-gold-500"
+                  >
+                    {DESCRIPTION_PRESETS.map((desc) => (
+                      <option key={desc} value={desc}>
+                        {desc}
+                      </option>
+                    ))}
+                  </select>
+                  {form.descriptionOption === 'Own (Write Custom Description)' && (
+                    <textarea
+                      required
+                      rows={3}
+                      placeholder="Write your own custom product description..."
+                      value={form.customDescription}
+                      onChange={(e) => setForm({ ...form, customDescription: e.target.value })}
+                      className="w-full px-4 py-3 rounded-xl bg-ivory-100 border border-gold-300 text-sm focus:outline-none focus:border-gold-500"
+                    />
+                  )}
+                </div>
               </div>
 
               <div>
