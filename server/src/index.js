@@ -41,7 +41,7 @@ app.use(
   })
 );
 app.options('*', cors());
-app.use(express.json({ limit: '6mb' }));
+app.use(express.json({ limit: '25mb' }));
 
 app.get('/api/health', (_req, res) => {
   res.json({

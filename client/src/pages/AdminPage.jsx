@@ -95,6 +95,7 @@ export default function AdminPage() {
     descriptionOption: DESCRIPTION_PRESETS[0],
     customDescription: '',
     images: [],
+    videos: [],
   });
   const [creating, setCreating] = useState(false);
 
@@ -172,6 +173,37 @@ export default function AdminPage() {
     }));
   };
 
+  const handleVideoSelect = (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+
+    files.slice(0, 2).forEach((file) => {
+      if (!file.type.startsWith('video/')) {
+        showToast('Please select valid video files (MP4, WEBM, MOV).');
+        return;
+      }
+      if (file.size > 12 * 1024 * 1024) {
+        showToast('Each product video must be under 12 MB.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => {
+        setForm((prev) => ({
+          ...prev,
+          videos: [...prev.videos, reader.result].slice(0, 2),
+        }));
+      };
+      reader.readAsDataURL(file);
+    });
+  };
+
+  const removeFormVideo = (idx) => {
+    setForm((prev) => ({
+      ...prev,
+      videos: prev.videos.filter((_, i) => i !== idx),
+    }));
+  };
+
   const handleAddCategory = async () => {
     if (!newCategoryName.trim()) return;
     try {
@@ -237,6 +269,7 @@ export default function AdminPage() {
           description: finalDescription,
           slug: `${slug}-${Date.now().toString().slice(-4)}`,
           images: form.images,
+          videos: form.videos,
           retailPrice: Number(form.retailPrice),
           mrp: Number(form.mrp),
           wholesalePrice: Number(form.retailPrice),
@@ -250,6 +283,7 @@ export default function AdminPage() {
         sku: '',
         customDescription: '',
         images: [],
+        videos: [],
       }));
       await loadAll();
       setTab('catalog');
@@ -1669,6 +1703,40 @@ export default function AdminPage() {
                       <button
                         type="button"
                         onClick={() => removeFormPhoto(idx)}
+                        className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-espresso-900/80 text-white flex items-center justify-center hover:bg-rose-500"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-espresso-800 mb-2">
+                  Product Videos (Optional — Upload directly from device, up to 2 videos, max 12 MB each)
+                </label>
+                <div className="flex flex-wrap items-center gap-4">
+                  <label className="w-32 h-32 rounded-2xl border-2 border-dashed border-gold-400 hover:border-gold-600 bg-ivory-100 flex flex-col items-center justify-center cursor-pointer text-center p-2 transition-colors">
+                    <input
+                      type="file"
+                      accept="video/*"
+                      multiple
+                      onChange={handleVideoSelect}
+                      className="hidden"
+                    />
+                    <Upload className="w-6 h-6 text-gold-600 mb-1" />
+                    <span className="text-[11px] font-semibold text-espresso-800">
+                      Upload Video
+                    </span>
+                  </label>
+
+                  {form.videos.map((vid, idx) => (
+                    <div key={idx} className="relative w-40 h-32 rounded-2xl overflow-hidden border border-gold-300 shadow-sm bg-espresso-900">
+                      <video src={vid} controls playsInline className="w-full h-full object-cover" />
+                      <button
+                        type="button"
+                        onClick={() => removeFormVideo(idx)}
                         className="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-espresso-900/80 text-white flex items-center justify-center hover:bg-rose-500"
                       >
                         <X className="w-3.5 h-3.5" />

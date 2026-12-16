@@ -57,12 +57,15 @@ export default function CheckoutPage() {
     setError('');
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
-        const { latitude, longitude } = pos.coords;
-        setCoords({ lat: latitude, lon: longitude });
+        const { latitude, longitude, accuracy } = pos.coords;
+        setCoords({ lat: latitude, lon: longitude, accuracy: Math.round(accuracy || 0) });
         try {
-          const [nomRes, bdcRes] = await Promise.allSettled([
+          const [nomRes, photonRes, bdcRes] = await Promise.allSettled([
             fetch(
               `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`
+            ).then((r) => r.json()),
+            fetch(
+              `https://photon.komoot.io/reverse?lat=${latitude}&lon=${longitude}`
             ).then((r) => r.json()),
             fetch(
               `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${latitude}&longitude=${longitude}&localityLanguage=en`
@@ -70,23 +73,39 @@ export default function CheckoutPage() {
           ]);
 
           const nom = nomRes.status === 'fulfilled' ? nomRes.value : {};
+          const photonFeat =
+            photonRes.status === 'fulfilled' ? photonRes.value?.features?.[0]?.properties || {} : {};
           const bdc = bdcRes.status === 'fulfilled' ? bdcRes.value : {};
           const addr = nom.address || {};
 
           const rawParts = [
-            addr.house_number,
-            addr.building,
-            addr.road || addr.pedestrian || addr.residential,
-            addr.neighbourhood || addr.quarter,
-            addr.suburb || bdc.locality,
+            addr.house_number || photonFeat.housenumber,
+            addr.building || photonFeat.name,
+            addr.road || addr.pedestrian || addr.residential || photonFeat.street,
+            addr.neighbourhood || addr.quarter || addr.hamlet,
+            addr.suburb || addr.city_district || photonFeat.district || bdc.locality,
             addr.village || addr.town,
           ].filter(Boolean);
 
           const uniqueStreet = [...new Set(rawParts)].join(', ');
           const detectedCity =
-            addr.city || addr.town || addr.state_district || bdc.city || addr.county || '';
-          const detectedState = addr.state || bdc.principalSubdivision || '';
-          const detectedPin = addr.postcode || bdc.postcode || '';
+            addr.city ||
+            addr.town ||
+            addr.state_district ||
+            photonFeat.city ||
+            bdc.city ||
+            addr.county ||
+            '';
+          const detectedState = addr.state || photonFeat.state || bdc.principalSubdivision || '';
+
+          const pinCandidates = [
+            addr.postcode,
+            photonFeat.postcode,
+            bdc.postcode,
+            nom.display_name?.match(/\b\d{6}\b/)?.[0],
+          ].filter(Boolean);
+          const exactPin =
+            pinCandidates.find((p) => /^\d{6}$/.test(String(p).trim())) || pinCandidates[0] || '';
 
           setForm((prev) => ({
             ...prev,
@@ -96,9 +115,13 @@ export default function CheckoutPage() {
               prev.street,
             city: detectedCity || prev.city,
             state: detectedState || prev.state,
-            pincode: detectedPin || prev.pincode,
+            pincode: exactPin ? String(exactPin).trim() : prev.pincode,
           }));
-          showToast('Street, area & PIN code detected!');
+          showToast(
+            exactPin
+              ? `Exact location & PIN ${exactPin} detected!`
+              : 'Exact location pinned on map!'
+          );
         } catch {
           showToast('Location pinned on map — please verify address fields.');
         } finally {
@@ -109,7 +132,7 @@ export default function CheckoutPage() {
         setLocating(false);
         setError('Unable to access your location. Please allow location permission or enter manually.');
       },
-      { enableHighAccuracy: true, timeout: 10000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
   };
 

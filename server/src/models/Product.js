@@ -26,6 +26,7 @@ const productSchema = new mongoose.Schema(
     wholesaleMoq: { type: Number, default: 3, min: 1 },
     bulkTiers: { type: [bulkTierSchema], default: [] },
     images: { type: [String], required: true },
+    videos: { type: [String], default: [] },
     material: { type: String, default: '316L Stainless Steel' },
     plating: { type: String, default: '18K PVD Gold Plated' },
     isAntiTarnish: { type: Boolean, default: true },

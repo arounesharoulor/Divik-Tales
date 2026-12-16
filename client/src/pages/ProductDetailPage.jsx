@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   ShoppingBag,
   Heart,
@@ -12,6 +13,9 @@ import {
   Gift,
   Truck,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Play,
   Award,
   ArrowRight,
   RotateCcw,
@@ -129,6 +133,17 @@ export default function ProductDetailPage() {
   const discount = Math.round(((product.mrp - product.retailPrice) / product.mrp) * 100);
   const wished = isWishlisted(product._id);
 
+  const mediaItems = [
+    ...(product.images || []).map((src) => ({ type: 'image', src })),
+    ...(product.videos || []).map((src) => ({ type: 'video', src })),
+  ];
+  const safeMediaIndex = mediaItems.length > 0 ? selectedImage % mediaItems.length : 0;
+  const activeMedia = mediaItems[safeMediaIndex];
+  const goPrevMedia = () =>
+    setSelectedImage((prev) => (prev - 1 + mediaItems.length) % mediaItems.length);
+  const goNextMedia = () =>
+    setSelectedImage((prev) => (prev + 1) % mediaItems.length);
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Breadcrumb & Back */}
@@ -152,48 +167,113 @@ export default function ProductDetailPage() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
-        {/* Left: Luxury Gallery with Hover Zoom */}
+        {/* Left: Luxury Image & Video Carousel */}
         <Reveal direction="right" className="lg:col-span-6 space-y-4 lg:sticky lg:top-28">
           <div className="group relative aspect-square rounded-[2rem] overflow-hidden bg-ivory-200 border border-gold-300/80 shadow-gold">
-            <SmartImage
-              src={product.images?.[selectedImage]}
-              alt={product.name}
-              className={`w-full h-full object-cover transition-transform duration-700 ease-out ${
-                outOfStock ? 'blur-sm opacity-65 scale-105' : 'group-hover:scale-110'
-              }`}
-            />
+            <AnimatePresence mode="wait">
+              {activeMedia?.type === 'video' ? (
+                <motion.div
+                  key={`video-${safeMediaIndex}`}
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.35 }}
+                  className="w-full h-full bg-espresso-900"
+                >
+                  <video
+                    src={activeMedia.src}
+                    controls
+                    playsInline
+                    className={`w-full h-full object-cover ${outOfStock ? 'blur-sm opacity-65' : ''}`}
+                  />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key={`image-${safeMediaIndex}`}
+                  initial={{ opacity: 0, scale: 1.02 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.35 }}
+                  className="w-full h-full"
+                >
+                  <SmartImage
+                    src={activeMedia?.src || product.images?.[0]}
+                    alt={product.name}
+                    className={`w-full h-full object-cover transition-transform duration-700 ease-out ${
+                      outOfStock ? 'blur-sm opacity-65 scale-105' : 'group-hover:scale-110'
+                    }`}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {mediaItems.length > 1 && (
+              <>
+                <button
+                  type="button"
+                  onClick={goPrevMedia}
+                  aria-label="Previous media"
+                  className="absolute left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-ivory-50/90 hover:bg-ivory-50 border border-gold-300 text-espresso-900 flex items-center justify-center shadow-card transition-all"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={goNextMedia}
+                  aria-label="Next media"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-ivory-50/90 hover:bg-ivory-50 border border-gold-300 text-espresso-900 flex items-center justify-center shadow-card transition-all"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+                <span className="absolute bottom-5 left-5 z-10 px-3 py-1 rounded-full bg-espresso-900/80 text-ivory-100 text-[11px] backdrop-blur-sm">
+                  {safeMediaIndex + 1} / {mediaItems.length}
+                </span>
+              </>
+            )}
+
             {outOfStock && (
-              <div className="absolute inset-0 z-10 flex items-center justify-center bg-espresso-900/25 backdrop-blur-[2px]">
+              <div className="absolute inset-0 z-10 flex items-center justify-center bg-espresso-900/25 backdrop-blur-[2px] pointer-events-none">
                 <span className="px-6 py-3 rounded-full bg-espresso-900/95 text-ivory-100 border border-gold-400/70 text-sm font-bold uppercase tracking-[0.22em] shadow-gold">
                   Out of Stock
                 </span>
               </div>
             )}
             {product.badge && (
-              <span className="absolute top-5 left-5 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-espresso-900/90 text-gold-300 text-xs font-semibold backdrop-blur-sm shadow-sm">
+              <span className="absolute top-5 left-5 z-10 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-espresso-900/90 text-gold-300 text-xs font-semibold backdrop-blur-sm shadow-sm pointer-events-none">
                 <Award className="w-3.5 h-3.5" />
                 {product.badge}
               </span>
             )}
-            <span className="absolute bottom-5 right-5 px-3.5 py-1.5 rounded-full bg-ivory-50/90 backdrop-blur-sm border border-gold-300 text-[11px] font-semibold text-espresso-900">
+            <span className="absolute bottom-5 right-5 z-10 px-3.5 py-1.5 rounded-full bg-ivory-50/90 backdrop-blur-sm border border-gold-300 text-[11px] font-semibold text-espresso-900 pointer-events-none">
               18K PVD Anti-Tarnish
             </span>
           </div>
 
-          {product.images?.length > 1 && (
-            <div className="flex gap-3">
-              {product.images.map((img, idx) => (
+          {mediaItems.length > 1 && (
+            <div className="flex gap-3 overflow-x-auto pb-1">
+              {mediaItems.map((item, idx) => (
                 <button
                   key={idx}
                   type="button"
                   onClick={() => setSelectedImage(idx)}
-                  className={`w-24 h-24 rounded-2xl overflow-hidden border-2 transition-all duration-300 ${
-                    selectedImage === idx
+                  className={`relative w-24 h-24 shrink-0 rounded-2xl overflow-hidden border-2 transition-all duration-300 ${
+                    safeMediaIndex === idx
                       ? 'border-gold-500 scale-105 shadow-gold'
-                      : 'border-gold-200 opacity-70 hover:opacity-100'
+                      : 'border-gold-200 opacity-75 hover:opacity-100'
                   }`}
                 >
-                  <SmartImage src={img} alt="" className="w-full h-full object-cover" />
+                  {item.type === 'video' ? (
+                    <div className="relative w-full h-full bg-espresso-900">
+                      <video src={item.src} muted playsInline className="w-full h-full object-cover opacity-80" />
+                      <span className="absolute inset-0 flex items-center justify-center">
+                        <span className="w-8 h-8 rounded-full bg-ivory-50/90 text-espresso-900 flex items-center justify-center shadow">
+                          <Play className="w-4 h-4 fill-espresso-900 ml-0.5" />
+                        </span>
+                      </span>
+                    </div>
+                  ) : (
+                    <SmartImage src={item.src} alt="" className="w-full h-full object-cover" />
+                  )}
                 </button>
               ))}
             </div>
