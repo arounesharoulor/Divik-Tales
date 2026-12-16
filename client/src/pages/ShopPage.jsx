@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
 import { apiFetch } from '../utils/api';
 import ProductCard from '../components/ProductCard';
@@ -67,6 +68,36 @@ export default function ShopPage() {
   const activeCategoryObj = categories.find((c) => c.name === category);
   const varieties = activeCategoryObj?.varieties || [];
 
+  const runningPhrases = useMemo(() => {
+    const list = [];
+    categories.forEach((cat) => {
+      if (Array.isArray(cat.varieties) && cat.varieties.length > 0) {
+        cat.varieties.forEach((v) => {
+          list.push({ category: cat.name, variety: v, label: `${cat.name} — ${v}` });
+        });
+      } else {
+        list.push({ category: cat.name, variety: '', label: cat.name });
+      }
+    });
+    return list.length > 0 ? list : [{ category: 'Jewelry', variety: '', label: 'Jewelry' }];
+  }, [categories]);
+
+  const [phraseIndex, setPhraseIndex] = useState(0);
+
+  useEffect(() => {
+    setPhraseIndex(0);
+  }, [runningPhrases.length]);
+
+  useEffect(() => {
+    if (category !== 'All') return undefined;
+    const timer = setInterval(() => {
+      setPhraseIndex((prev) => (prev + 1) % runningPhrases.length);
+    }, 2600);
+    return () => clearInterval(timer);
+  }, [category, runningPhrases.length]);
+
+  const currentPhrase = runningPhrases[phraseIndex % runningPhrases.length];
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       {/* Header */}
@@ -76,8 +107,32 @@ export default function ShopPage() {
             <p className="text-xs uppercase tracking-[0.22em] text-gold-700 font-semibold">
               Divik Tales Catalog
             </p>
-            <h1 className="font-serif text-4xl sm:text-5xl font-bold text-espresso-900 mt-1">
-              {category === 'All' ? 'All Anti-Tarnish Jewelry' : category}
+            <h1 className="font-serif text-3xl sm:text-5xl font-bold text-espresso-900 mt-1 min-h-[1.25em] flex flex-wrap items-center gap-x-3">
+              {category === 'All' ? (
+                <AnimatePresence mode="wait">
+                  <motion.button
+                    key={currentPhrase.label}
+                    type="button"
+                    onClick={() => updateParam('category', currentPhrase.category)}
+                    initial={{ opacity: 0, y: 14, filter: 'blur(6px)' }}
+                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    exit={{ opacity: 0, y: -14, scale: 0.96, filter: 'blur(6px)' }}
+                    transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+                    className="text-left hover:text-gold-700 transition-colors cursor-pointer"
+                    title={`Filter by ${currentPhrase.category}`}
+                  >
+                    <span>{currentPhrase.category}</span>
+                    {currentPhrase.variety && (
+                      <span className="gold-gradient-text italic font-normal">
+                        {' '}
+                        • {currentPhrase.variety}
+                      </span>
+                    )}
+                  </motion.button>
+                </AnimatePresence>
+              ) : (
+                <span>{category}</span>
+              )}
             </h1>
             <p className="text-sm text-espresso-600 mt-1">
               Showing {products.length} {products.length === 1 ? 'piece' : 'pieces'}

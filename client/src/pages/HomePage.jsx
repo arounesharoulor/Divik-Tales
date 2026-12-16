@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useScroll, useTransform, useSpring } from 'framer-motion';
+import { AnimatePresence, motion, useScroll, useTransform, useSpring } from 'framer-motion';
 import {
   Droplets,
   ShieldCheck,
@@ -70,20 +70,35 @@ const MOOD_TABS = [
   { id: 'under299', label: 'Under ₹299', filter: (p) => p.retailPrice <= 299 },
   {
     id: 'office',
-    label: 'Office Minimal',
-    filter: (p) => ['Necklaces', 'Earrings', 'Watches'].includes(p.category),
+    label: 'Everyday & Men',
+    filter: (p) => ['Necklaces', 'Earrings', 'Watch', 'Men Accessories'].includes(p.category),
   },
   {
     id: 'festive',
-    label: 'Bridal & Festive',
-    filter: (p) => ['Waist Chains', 'Festive Rakhi', 'Bracelets'].includes(p.category),
+    label: 'Hair & Bracelets',
+    filter: (p) => ['Hair Accessories', 'Bracelets', 'Anklets', 'Phone Charms'].includes(p.category),
   },
+];
+
+const FALLBACK_CATEGORIES = [
+  { name: 'Hair Accessories', varieties: ['Tulip Bow', 'Hair Vines', 'Korean Tips', 'Tulip Band', 'Korean Clips'] },
+  { name: 'Watch', varieties: ['Traditional Wear', 'Occasional Wear'] },
+  { name: 'Earrings', varieties: ['Western Earrings', 'Studs', 'Ball Back Studs', 'Ear Climbers', 'Hoop Earrings', 'Ear Cuff', 'Non Piercing Studs'] },
+  { name: 'Necklaces', varieties: ['Pendant', 'Western Chain', 'Charm Necklace', 'Double Layer Chain'] },
+  { name: 'Bracelets', varieties: ['Kada', 'Hand Cuff', 'Charm Bracelet'] },
+  { name: 'Anklets', varieties: [] },
+  { name: 'Men Accessories', varieties: ['Studs', 'Hoop'] },
+  { name: 'Phone Charms', varieties: [] },
 ];
 
 export default function HomePage() {
   const [allProducts, setAllProducts] = useState([]);
+  const [categories, setCategories] = useState(FALLBACK_CATEGORIES);
   const [activeMood, setActiveMood] = useState('all');
   const [loading, setLoading] = useState(true);
+  const [spotlightIndex, setSpotlightIndex] = useState(0);
+  const [spotlightPaused, setSpotlightPaused] = useState(false);
+  const [heroWordIndex, setHeroWordIndex] = useState(0);
   const heroRef = useRef(null);
 
   const { scrollYProgress: heroProgress } = useScroll({
@@ -108,7 +123,47 @@ export default function HomePage() {
       .then((res) => setAllProducts(res.products || []))
       .catch(() => {})
       .finally(() => setLoading(false));
+
+    apiFetch('/categories')
+      .then((res) => {
+        if (Array.isArray(res) && res.length > 0) setCategories(res);
+      })
+      .catch(() => {});
   }, []);
+
+  const heroRunningWords = useMemo(() => {
+    const words = [];
+    categories.forEach((c) => {
+      if (Array.isArray(c.varieties) && c.varieties.length > 0) {
+        c.varieties.forEach((v) => words.push(`${c.name} • ${v}`));
+      } else {
+        words.push(c.name);
+      }
+    });
+    return words.length > 0 ? words : ['Hair Accessories', 'Watch', 'Earrings', 'Men Accessories'];
+  }, [categories]);
+
+  useEffect(() => {
+    const t = setInterval(() => {
+      setHeroWordIndex((prev) => (prev + 1) % heroRunningWords.length);
+    }, 2400);
+    return () => clearInterval(t);
+  }, [heroRunningWords.length]);
+
+  useEffect(() => {
+    if (spotlightPaused || categories.length === 0) return undefined;
+    const t = setInterval(() => {
+      setSpotlightIndex((prev) => (prev + 1) % categories.length);
+    }, 4500);
+    return () => clearInterval(t);
+  }, [spotlightPaused, categories.length]);
+
+  const activeSpotlight = categories[spotlightIndex % categories.length] || categories[0];
+  const spotlightMeta =
+    CATEGORY_CARDS.find((c) => c.name === activeSpotlight?.name) || CATEGORY_CARDS[0];
+  const spotlightProducts = allProducts
+    .filter((p) => p.category === activeSpotlight?.name)
+    .slice(0, 4);
 
   const currentMood = MOOD_TABS.find((t) => t.id === activeMood) || MOOD_TABS[0];
   const moodProducts = allProducts.filter(currentMood.filter).slice(0, 8);
@@ -125,9 +180,20 @@ export default function HomePage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
             <motion.div style={{ y: textY }} className="lg:col-span-7 space-y-6">
               <Reveal direction="right" className="space-y-6">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-ivory-50 border border-gold-300/70 text-xs font-semibold text-gold-700 shadow-sm">
-                <Crown className="w-3.5 h-3.5 text-gold-500" />
-                <span>Anti-Tarnish 316L Stainless Steel • 18K PVD Gold</span>
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-ivory-50 border border-gold-300/70 text-xs font-semibold text-gold-700 shadow-sm min-w-[230px]">
+                <Crown className="w-3.5 h-3.5 text-gold-500 shrink-0" />
+                <AnimatePresence mode="wait">
+                  <motion.span
+                    key={heroRunningWords[heroWordIndex % heroRunningWords.length]}
+                    initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }}
+                    animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    exit={{ opacity: 0, y: -8, filter: 'blur(4px)' }}
+                    transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                    className="inline-block"
+                  >
+                    {heroRunningWords[heroWordIndex % heroRunningWords.length]}
+                  </motion.span>
+                </AnimatePresence>
               </div>
 
               <h1 className="font-serif text-4xl sm:text-5xl lg:text-[3.6rem] font-bold text-espresso-900 leading-[1.08] tracking-tight">
@@ -250,7 +316,7 @@ export default function HomePage() {
           </div>
         </Reveal>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
           {CATEGORY_CARDS.map((cat, idx) => (
             <Reveal key={cat.name} delay={idx * 50}>
               <Link
@@ -271,6 +337,138 @@ export default function HomePage() {
               </Link>
             </Reveal>
           ))}
+        </div>
+      </section>
+
+      {/* Auto-Changing Category & Variety Showcase (includes Men Accessories) */}
+      <section
+        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16"
+        onMouseEnter={() => setSpotlightPaused(true)}
+        onMouseLeave={() => setSpotlightPaused(false)}
+      >
+        <div className="rounded-3xl bg-ivory-50 border border-gold-200/90 shadow-card p-6 sm:p-8 overflow-hidden">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-gold-200/70">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.22em] text-gold-700">
+                Live Category Spotlight • Auto-Switching
+              </p>
+              <AnimatePresence mode="wait">
+                <motion.h2
+                  key={activeSpotlight?.name}
+                  initial={{ opacity: 0, y: 10, filter: 'blur(4px)' }}
+                  animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
+                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                  className="font-serif text-2xl sm:text-4xl text-espresso-900 mt-1"
+                >
+                  {activeSpotlight?.name}
+                </motion.h2>
+              </AnimatePresence>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {categories.map((cat, idx) => {
+                const isActive = idx === spotlightIndex % categories.length;
+                return (
+                  <button
+                    key={cat.name}
+                    type="button"
+                    onClick={() => setSpotlightIndex(idx)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs border transition-all ${
+                      isActive
+                        ? 'bg-espresso-900 text-gold-200 border-gold-500 shadow-sm'
+                        : 'bg-ivory-100 text-espresso-700 border-gold-200 hover:border-gold-400'
+                    }`}
+                  >
+                    {cat.name}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeSpotlight?.name}
+              initial={{ opacity: 0, x: 24 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -24 }}
+              transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+              className="pt-6 space-y-6"
+            >
+              {/* Varieties row + CTA */}
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] uppercase tracking-wider text-espresso-600 mr-1">
+                    Varieties:
+                  </span>
+                  {activeSpotlight?.varieties?.length > 0 ? (
+                    activeSpotlight.varieties.map((v) => (
+                      <Link
+                        key={v}
+                        to={`/shop?category=${encodeURIComponent(activeSpotlight.name)}&subcategory=${encodeURIComponent(v)}`}
+                        className="px-3 py-1 rounded-full bg-ivory-200/80 hover:bg-gold-200 border border-gold-200 text-xs text-espresso-900 transition-colors"
+                      >
+                        {v}
+                      </Link>
+                    ))
+                  ) : (
+                    <span className="px-3 py-1 rounded-full bg-ivory-200/80 border border-gold-200 text-xs text-espresso-800">
+                      Signature Everyday Collection
+                    </span>
+                  )}
+                </div>
+
+                <Link
+                  to={`/shop?category=${encodeURIComponent(activeSpotlight?.name || '')}`}
+                  className="text-xs uppercase tracking-wider text-gold-700 hover:text-espresso-900 inline-flex items-center gap-1 whitespace-nowrap"
+                >
+                  Shop {activeSpotlight?.name} <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </div>
+
+              {/* Products for this Category (or curated category banner if no products yet) */}
+              {spotlightProducts.length > 0 ? (
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+                  {spotlightProducts.map((product) => (
+                    <ProductCard key={product._id} product={product} />
+                  ))}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-center rounded-2xl bg-ivory-100 border border-gold-200 p-6">
+                  <div className="md:col-span-4 aspect-[4/3] rounded-2xl overflow-hidden bg-ivory-200">
+                    <SmartImage
+                      src={spotlightMeta.image}
+                      alt={activeSpotlight?.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="md:col-span-8 space-y-3">
+                    <p className="text-xs uppercase tracking-widest text-gold-700">
+                      {spotlightMeta.tagline}
+                    </p>
+                    <h3 className="font-serif text-2xl text-espresso-900">
+                      Explore {activeSpotlight?.name}
+                    </h3>
+                    <p className="text-sm text-espresso-700 max-w-xl">
+                      Crafted for everyday comfort and lasting shine. Browse all{' '}
+                      {activeSpotlight?.name} styles including{' '}
+                      {activeSpotlight?.varieties?.length > 0
+                        ? activeSpotlight.varieties.join(', ')
+                        : 'signature waterproof pieces'}
+                      .
+                    </p>
+                    <Link
+                      to={`/shop?category=${encodeURIComponent(activeSpotlight?.name || '')}`}
+                      className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-espresso-900 hover:bg-gold-600 text-ivory-100 text-xs uppercase tracking-wider transition-colors"
+                    >
+                      View {activeSpotlight?.name} <ArrowRight className="w-3.5 h-3.5" />
+                    </Link>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </section>
 
