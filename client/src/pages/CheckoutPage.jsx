@@ -13,6 +13,7 @@ import {
 import { apiFetch } from '../utils/api';
 import { useStore, getEffectiveUnitPrice } from '../context/StoreContext';
 import SmartImage from '../components/SmartImage';
+import InteractiveDeliveryMap from '../components/InteractiveDeliveryMap';
 
 export default function CheckoutPage() {
   const { cart, cartSubtotal, clearCart, user, showToast } = useStore();
@@ -143,11 +144,19 @@ export default function CheckoutPage() {
       settled = true;
       if (watchId !== null) navigator.geolocation.clearWatch(watchId);
       if (bestPos) {
-        await reverseGeocodeAndFill(
-          bestPos.coords.latitude,
-          bestPos.coords.longitude,
-          bestPos.coords.accuracy
-        );
+        const acc = bestPos.coords.accuracy || 0;
+        if (acc > 5000) {
+          setError(
+            `Your device has no GPS (approximate ISP estimate ±${(acc / 1000).toFixed(0)} km). Search your area/PIN below or press directly on the map to pin your exact doorstep.`
+          );
+          showToast('Search your area/PIN or press on the map for your exact location.');
+        } else {
+          await reverseGeocodeAndFill(
+            bestPos.coords.latitude,
+            bestPos.coords.longitude,
+            acc
+          );
+        }
       }
       setLocating(false);
     };
@@ -423,10 +432,6 @@ export default function CheckoutPage() {
     );
   }
 
-  const mapSrc = coords
-    ? `https://www.openstreetmap.org/export/embed.html?bbox=${coords.lon - 0.015}%2C${coords.lat - 0.015}%2C${coords.lon + 0.015}%2C${coords.lat + 0.015}&layer=mapnik&marker=${coords.lat}%2C${coords.lon}`
-    : `https://www.openstreetmap.org/export/embed.html?bbox=72.75%2C18.9%2C72.95%2C19.15&layer=mapnik`;
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
       <Link
@@ -537,26 +542,18 @@ export default function CheckoutPage() {
               />
             </div>
 
-            {/* Live Delivery Location Map */}
+            {/* Interactive Click-to-Pin Delivery Location Map */}
             <div className="pt-2">
               <p className="text-xs font-semibold text-espresso-700 mb-2 flex flex-wrap items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 text-gold-600" />
                 {coords
-                  ? `Pinned Delivery Location (${coords.lat.toFixed(4)}, ${coords.lon.toFixed(4)})${
-                      coords.accuracy > 2000
-                        ? ` — Approx. desktop IP (±${(coords.accuracy / 1000).toFixed(1)} km); type your PIN/street & click "Pin Typed Address"`
-                        : ''
-                    }`
-                  : 'Delivery Location Map (Click "Use Current Location" or enter your 6-digit PIN code)'}
+                  ? `Pinned Delivery Location (${coords.lat.toFixed(5)}, ${coords.lon.toFixed(5)})`
+                  : 'Delivery Location Map — Search your area or press on the map to pin your doorstep'}
               </p>
-              <div className="w-full h-48 rounded-2xl overflow-hidden border border-gold-200 bg-ivory-200">
-                <iframe
-                  title="Delivery Location Map"
-                  src={mapSrc}
-                  className="w-full h-full border-0"
-                  loading="lazy"
-                />
-              </div>
+              <InteractiveDeliveryMap
+                coords={coords}
+                onPickLocation={(lat, lon) => reverseGeocodeAndFill(lat, lon, 0)}
+              />
             </div>
           </div>
 
